@@ -114,13 +114,18 @@ def install(root, selector, current, register, box, analyze):
     tasks = Queue()
     busy = False
 
-    def poll():
+    def set_busy(value):
         nonlocal busy
+        busy = value
+        for index in range(menu.index('end') + 1):
+            menu.entryconfigure(index, state='disabled' if value else 'normal')
+        root.title('LinguaNet  ·  Обработка…' if value else 'LinguaNet')
+
+    def poll():
         if tasks.empty():
             root.after(100, poll)
             return
-        busy = False
-        root.title('LinguaNet')
+        set_busy(False)
         done, result = tasks.get()
         if done is None:
             detail = error_message(result)
@@ -129,7 +134,6 @@ def install(root, selector, current, register, box, analyze):
             done(result)
 
     def run(job, done):
-        nonlocal busy
         if busy:
             messagebox.showinfo('LinguaNet', 'Дождитесь завершения операции')
             return
@@ -138,8 +142,7 @@ def install(root, selector, current, register, box, analyze):
                 tasks.put((done, job()))
             except Exception as error:
                 tasks.put((None, error))
-        busy = True
-        root.title('LinguaNet  ·  Обработка…')
+        set_busy(True)
         Thread(target=worker, daemon=True).start()
         root.after(100, poll)
 
