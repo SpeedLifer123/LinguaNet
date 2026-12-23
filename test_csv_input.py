@@ -150,3 +150,12 @@ class InsufficientExamplesTests(unittest.TestCase):
         source = folder / 'data.csv'
         source.write_text('language,text\nen,hello\nen,HELLO\nru,пример\nru,слово', encoding='utf8')
         self.assertEqual(audit(source)['train']['insufficient'], ['Английский'])
+
+class CrossLabelsTests(unittest.TestCase):
+    def test_crosslabels(self):
+        folder = Path(self.enterContext(TemporaryDirectory()))
+        source = folder / 'data.csv'
+        source.write_text('language,text\nen,Hello', encoding='utf8')
+        control = folder / 'control.csv'
+        control.write_text('language,text\nde,HELLO!', encoding='utf8')
+        self.assertEqual(audit(source, control)['overlap']['conflicting_test_rows'], [1])

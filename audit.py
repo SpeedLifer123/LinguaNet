@@ -195,7 +195,8 @@ def overlap(train, test):
         starts[str(length)] = sum(canonical(r.text[:length]) in known for r in test)
     similar = list(near_pairs(train, test))
     excluded = {item['test'] for item in exact + similar}
-    return dict(exact=exact, near=similar, matching_starts=starts,
+    conflicts = sorted({item['test'] for item in exact if not item['same_label']})
+    return dict(exact=exact, near=similar, matching_starts=starts, conflicting_test_rows=conflicts,
                 affected_test_rows=sorted(excluded))
 
 

@@ -315,6 +315,8 @@ def install(root, selector, current, register, box, analyze):
             if 'overlap' in report:
                 cross = report['overlap']
                 lines.append(f"Точные совпадения — {len(cross['exact'])}")
+                if cross['conflicting_test_rows']:
+                    lines.append(f"Разные метки у совпадающих текстов — {len(cross['conflicting_test_rows'])}")
                 lines.append(f"Похожие пары — {len(cross['near'])}")
                 lines.append(f"Затронуто контрольных записей — {len(cross['affected_test_rows'])}")
                 if report['untested_languages']:
