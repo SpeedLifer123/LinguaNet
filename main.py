@@ -197,6 +197,7 @@ def main():
     modes.add_argument('--file', type=Path, metavar='TXT', help='прочитать текст UTF-8 из файла')
     parser.add_argument('--json', action='store_true', help='вывести прогноз в формате JSON')
     modes.add_argument('--languages', action='store_true', help='показать коды языков и группы')
+    modes.add_argument('--batch', nargs=2, type=Path, metavar=('INPUT', 'OUTPUT'), help='классифицировать CSV')
     args = parser.parse_args()
     try:
         if args.languages:
@@ -226,6 +227,13 @@ def main():
             print(json.dumps(report, ensure_ascii=False, indent=2))
             return
         model = load_model(args.model)
+        if args.batch:
+            if args.text:
+                parser.error('Для пакетного режима укажите два пути CSV')
+            from desktop import export_predictions
+            count = export_predictions(*args.batch, model)
+            print(json.dumps({'n': count}) if args.json else f'Обработано записей — {count}')
+            return
         if args.file:
             if args.text:
                 parser.error('Выберите текст или файл TXT')
