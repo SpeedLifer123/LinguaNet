@@ -29,11 +29,13 @@ def redact(text):
     return re.sub(r'[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}', '[…]', text)
 
 
-def prepare(archive):
+def prepare(archive, *, target=ROOT, known=None):
     with archive.open('rb') as f:
         if hashlib.file_digest(f, 'md5').hexdigest() != '3dc5bd41587811ad6b0d04ae2f235f84':
             raise ValueError('Не совпадает контрольная сумма WiLI-2018')
-    seen = {canonical(text) for part in ('train', 'test') for _, text in read(part)}
+    if known is None:
+        known = (row for part in ('train', 'test') for row in read(part))
+    seen = {canonical(text) for _, text in known}
     with ZipFile(archive) as z:
         for part, codes in [('train', DEV), ('test', DEV + NOVEL + FRESH)]:
             selected = []
@@ -52,7 +54,7 @@ def prepare(archive):
                     seen.add(key)
             if any(counts[c] != 100 for c in codes):
                 raise ValueError('Недостаточно контрольных текстов')
-            with (ROOT / f'outside_{part}.csv').open('w', encoding='utf8', newline='') as f:
+            with (target / f'outside_{part}.csv').open('w', encoding='utf8', newline='') as f:
                 out = csv.writer(f)
                 out.writerow(['language', 'text'])
                 out.writerows(selected)

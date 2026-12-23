@@ -31,29 +31,67 @@ def select(archive, split, seen):
     return rows
 
 
-def run(path):
+SPLITS = ('train', 'test', 'outside_train', 'outside_test')
+
+
+def build_tables(path, data):
+    from open_set import prepare
     with path.open('rb') as stream:
         if hashlib.file_digest(stream, 'md5').hexdigest() != '3dc5bd41587811ad6b0d04ae2f235f84':
             raise ValueError('Проверьте архив WiLI-2018')
-    data = Path('data/wili')
-    data.mkdir(parents=True, exist_ok=True)
     with ZipFile(path) as archive:
         # Общая память для двух частей исключает утечку повторов в контроль.
         seen = set()
         training = select(archive, 'train', seen)
         testing = select(archive, 'test', seen)
-    report = {'source': 'https://doi.org/10.5281/zenodo.841984'}
     for part, rows in [('train', training), ('test', testing)]:
-        report[part] = Counter(name for name, _ in rows)
         with (data / f'{part}.csv').open('w', encoding='utf8', newline='') as f:
             writer = csv.writer(f)
             writer.writerow(('language', 'text'))
             writer.writerows(rows)
-        print(part, len(rows), flush=True)
-    fit_profiles(training, testing, report)
+    prepare(path, target=data, known=training + testing)
+
+
+def ensure_tables(archive=None):
+    """Восстанавливаем недостающие CSV только при совпадении остальных."""
+    from tempfile import TemporaryDirectory
+    from compare import read
+    data = Path('data/wili')
+    data.mkdir(parents=True, exist_ok=True)
+    missing = [part for part in SPLITS if not (data / f'{part}.csv').is_file()]
+    if not missing and archive is None:
+        return
+    with TemporaryDirectory(dir=data) as tmp:
+        stage = Path(tmp)
+        build_tables(archive if archive is not None else download(), stage)
+        # Сравниваем записи, чтобы переносы строк Windows и Linux не влияли на результат.
+        for part in SPLITS:
+            if part in missing:
+                continue
+            with (stage / f'{part}.csv').open(encoding='utf8', newline='') as stream:
+                rows = [(r['language'], r['text']) for r in csv.DictReader(stream)]
+            if rows != read(part):
+                raise ValueError(f'{part}.csv отличается от WiLI. Используйте отдельную папку проекта.')
+        for part in missing:
+            name = f'{part}.csv'
+            with (data / name).open('xb') as out:
+                out.write((stage / name).read_bytes())
+
+
+def run(path):
+    ensure_tables(path)
+    train_profiles()
+
+
+def train_profiles():
+    from compare import read
+    fit_profiles(read('train'), read('test'), {'source': 'https://doi.org/10.5281/zenodo.841984'})
 
 
 def fit_profiles(training, testing, report):
+    for part, rows in [('train', training), ('test', testing)]:
+        report[part] = Counter(name for name, _ in rows)
+        print(part, len(rows), flush=True)
     # Один и тот же алгоритм используется и после загрузки ZIP, и при работе с CSV.
     model = train(training, min_count=3)
     with gzip.open(Path('model1.json.gz'), 'wt', encoding='utf8', compresslevel=3) as f:
