@@ -1,7 +1,24 @@
 """Локальное окно LinguaNet."""
 import tkinter as tk
-from tkinter import ttk
-from main import MODEL_PATH, DEMO, classify, load_model
+from tkinter import ttk, messagebox
+from main import MODEL_PATH, DEMO, classify
+from experiments import load_saved
+
+
+def startup_model(folder):
+    # Резервный режим нужен только при запуске. Выбранную вручную модель
+    # нельзя подменять другой без предупреждения.
+    warnings = []
+    for filename in ('model2.json.gz', 'model1.json.gz'):
+        path = folder / filename
+        if not path.exists():
+            warnings.append(f'Нет файла {filename}.')
+            continue
+        try:
+            return load_saved(path), warnings
+        except ValueError as error:
+            warnings.append(str(error))
+    return DEMO, warnings
 
 
 def build(root, model):
@@ -53,11 +70,23 @@ def build(root, model):
     language = label(panel, 'Для коротких фраз результат менее надёжен', 11)
     language.pack(fill='x')
 
+    active = initial
+
     def current():
+        return models[active]
+
+    def select_model(event=None):
+        nonlocal active
         name = selector.get()
         if name not in models:
-            models[name] = load_model(paths[name])
-        return models[name]
+            try:
+                models[name] = load_saved(paths[name])
+            except ValueError as error:
+                selector.set(active)
+                messagebox.showerror('LinguaNet', f'{error}\nОстаётся модель «{active}».', parent=root)
+                return
+        active = name
+        analyze()
 
     def register(custom):
         title = 'Моя TF-IDF'
@@ -66,7 +95,7 @@ def build(root, model):
             options.append(title)
             selector.configure(values=options)
         selector.set(title)
-        analyze()
+        select_model()
 
     def update_badge():
         name = selector.get()
@@ -103,7 +132,7 @@ def build(root, model):
         tk.Button(actions, text=title, command=cmd, bg=color, fg=fg, relief='flat',
                   font=('Segoe UI', 11, 'bold'), padx=18, pady=7, cursor='hand2').pack(side='left')
     label(actions, 'Ctrl + Enter', 10).pack(side='right')
-    selector.bind('<<ComboboxSelected>>', analyze)
+    selector.bind('<<ComboboxSelected>>', select_model)
     box.bind('<Control-Return>', analyze)
     box.focus_set()
     import desktop
@@ -114,7 +143,12 @@ def build(root, model):
 
 def launch():
     window = tk.Tk()
-    build(window, load_model())
+    model, warnings = startup_model(MODEL_PATH.parent)
+    build(window, model)
+    if warnings:
+        choice = 'Демо' if model is DEMO else 'TF-IDF'
+        warnings.append(f'Для работы выбрана модель «{choice}».')
+        messagebox.showwarning('LinguaNet', '\n'.join(warnings), parent=window)
     window.mainloop()
 
 

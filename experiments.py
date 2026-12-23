@@ -8,6 +8,35 @@ FILES = {'TF-IDF': 'model1.json.gz', 'Байес': 'model2.json.gz',
          'CNN • фразы': 'model5.npz', 'С отказом': 'model6.json.gz'}
 
 
+ALGORITHMS = {
+    'model1.json.gz': None, 'model2.json.gz': 'bayes', 'model3.npz': 'charcnn',
+    'model4.npz': 'linear', 'model5.npz': 'charcnn', 'model6.json.gz': 'open',
+}
+
+
+def load_saved(path):
+    """Проверяем назначение файла и пробный прогноз до выбора модели в окне."""
+    from main import classify, SAMPLES
+    from zipfile import BadZipFile
+    from zlib import error as CompressionError
+    try:
+        model = load_model(path)
+        if model.get('algorithm') != ALGORITHMS[path.name]:
+            raise ValueError('Неверный тип модели')
+        if model.get('algorithm') is None and set(model['profiles']) != set(SAMPLES):
+            raise ValueError('Неполный набор профилей')
+        if model.get('algorithm') == 'bayes' and (
+                set(model['counts']) != set(SAMPLES) or set(model['totals']) != set(SAMPLES)):
+            raise ValueError('Неполный набор языков')
+        classify('Сегодня библиотека открыта до вечера.', model)
+        return model
+    except ImportError as error:
+        raise ValueError(f'Для {path.name} установите зависимости из requirements.txt.') from error
+    except (OSError, EOFError, BadZipFile, CompressionError, ValueError, LookupError,
+            TypeError, AttributeError, ArithmeticError) as error:
+        raise ValueError(f'Не удалось загрузить {path.name}. Проверьте файл модели.') from error
+
+
 def save_split(source, folder):
     # Сначала проверяем обе части. Нельзя частично перезаписать прежний эксперимент.
     train, test = split_data(source)
@@ -45,7 +74,7 @@ def compare_files(source, target, custom=None):
         path = MODEL_PATH.with_name(filename)
         if not path.exists():
             continue
-        model = load_model(path)
+        model = load_saved(path)
         if model.get('algorithm') == 'linear':
             from linear import benchmark
             scores = benchmark(model, rows)

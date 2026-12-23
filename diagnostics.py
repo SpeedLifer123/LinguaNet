@@ -4,8 +4,8 @@ import csv
 from dataclasses import dataclass
 from math import comb
 from pathlib import Path
-from main import SAMPLES, classify, load_model, MODEL_PATH
-from experiments import labelled, FILES
+from main import SAMPLES, classify, MODEL_PATH
+from experiments import labelled, FILES, load_saved
 
 
 @dataclass(frozen=True)
@@ -65,7 +65,7 @@ def summarize(decisions):
 def pair_models(kind):
     if kind == 'linear':
         from linear import predict_both
-        model = load_model(MODEL_PATH.with_name(FILES['Регрессия']))
+        model = load_saved(MODEL_PATH.with_name(FILES['Регрессия']))
 
         def compare(text):
             mapped, direct = predict_both(text, model)
@@ -73,7 +73,7 @@ def pair_models(kind):
         return compare
     if kind != 'cnn':
         raise ValueError('Неизвестная пара моделей')
-    models = [load_model(MODEL_PATH.with_name(FILES[k])) for k in ('Char-CNN', 'CNN • фразы')]
+    models = [load_saved(MODEL_PATH.with_name(FILES[k])) for k in ('Char-CNN', 'CNN • фразы')]
 
     def compare(text):
         predictions = [classify(text, model) for model in models]
