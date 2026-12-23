@@ -102,9 +102,24 @@ def build(root, model):
         badge.config(text='Демо' if name == 'Демо' else
                      'Моя выборка' if name == 'Моя TF-IDF' else 'WiLI-2018   /   12 языков')
 
+    last_input = ''
+
+    def on_edit(event):
+        if not box.edit_modified():
+            return
+        box.edit_modified(False)
+        content = box.get('1.0', 'end-1c').strip()
+        if content != last_input:
+            group.config(text='—')
+            language.config(text='Нажмите «Определить» для нового текста' if content else 'Введите текст')
+
+    box.bind('<<Modified>>', on_edit)
+
     def analyze(event=None):
+        nonlocal last_input
         update_badge()
         text = box.get('1.0', 'end-1c').strip()
+        last_input = text
         selected = current()
         direct = None
         if selected.get('algorithm') == 'linear':
