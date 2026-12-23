@@ -170,3 +170,5 @@ python audit.py data/wili/train.csv data/wili/test.csv --out check.json
 Для анализа текста из UTF-8 файла выполните `python main.py --file example.txt`. Через стандартный ввод можно передать несколько строк сразу.
 
 Команда python main.py --batch example.csv predictions.csv сохраняет прогнозы для столбца text. Ключ --model задаёт файл весов. Список поддерживаемых языков показывает python main.py --languages. Ключ --json переключает вывод консоли на JSON.
+
+Для сравнения без графического интерфейса выполните python main.py --compare example.csv results.csv. Для вывода всех показателей в консоль добавьте --json.

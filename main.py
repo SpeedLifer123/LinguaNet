@@ -198,6 +198,7 @@ def main():
     parser.add_argument('--json', action='store_true', help='вывести прогноз в формате JSON')
     modes.add_argument('--languages', action='store_true', help='показать коды языков и группы')
     modes.add_argument('--batch', nargs=2, type=Path, metavar=('INPUT', 'OUTPUT'), help='классифицировать CSV')
+    modes.add_argument('--compare', nargs=2, type=Path, metavar=('INPUT', 'OUTPUT'), help='сравнить модели на трёх длинах')
     args = parser.parse_args()
     try:
         if args.languages:
@@ -225,6 +226,13 @@ def main():
             with path.open('x', encoding='utf8') as stream:
                 json.dump(model, stream, ensure_ascii=False)
             print(json.dumps(report, ensure_ascii=False, indent=2))
+            return
+        if args.compare:
+            if args.model or args.text:
+                parser.error('Сравнение использует все доступные модели и размеченный CSV')
+            from experiments import compare_files
+            rows = compare_files(*args.compare, by_length=True)
+            print(json.dumps(rows, ensure_ascii=False) if args.json else f'Сохранено результатов — {len(rows)}')
             return
         model = load_model(args.model)
         if args.batch:
