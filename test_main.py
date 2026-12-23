@@ -110,3 +110,9 @@ class ProfileVocabularyTests(unittest.TestCase):
         bad = {'weights': {'a': 1}, 'profiles': {'Русский': {'b': 1}, 'Английский': {'a': 1}}}
         with self.assertRaisesRegex(ValueError, 'словарю'):
             validate_profile(bad)
+
+class EmptyFeaturesTests(unittest.TestCase):
+    def test_emptyfeatures(self):
+        from main import train
+        with self.assertRaisesRegex(ValueError, 'min_count'):
+            train([('Русский', 'слово'), ('Английский', 'word')], min_count=99)

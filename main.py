@@ -58,6 +58,8 @@ def train(rows, min_count=1):
         raise ValueError('Нужно минимум два языка')
     freq = Counter(key for doc in docs.values() for key, n in doc.items() if n >= min_count)
     weights = {k: 1 + log(len(docs) / n) for k, n in freq.items()}
+    if any(weights.keys().isdisjoint(doc) for doc in docs.values()):
+        raise ValueError('После фильтрации нет признаков для одного из языков. Уменьшите min_count.')
     return dict(version=1, weights=weights,
                 profiles={name: vector(doc, weights) for name, doc in docs.items()})
 
