@@ -6,7 +6,7 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parent
-SOURCES = """plots.py experiments.py mixed_metrics.json app.py main.py desktop.py compare.py wili.py charcnn.py linear.py report.py
+SOURCES = """diagnostics.py paired_metrics.json test_diagnostics.py plots.py experiments.py mixed_metrics.json app.py main.py desktop.py compare.py wili.py charcnn.py linear.py report.py
 test_workflow.py test_main.py test_cnn.py package.py requirements.txt README.md
 EVALUATION.md LinguaNet.ipynb example.csv Start.cmd metrics.json linear_metrics.json
 cnn_metrics.json bayes_metrics.json""".split()

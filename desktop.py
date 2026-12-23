@@ -173,12 +173,63 @@ def install(root, selector, current, register, box, analyze):
                 messagebox.showinfo('Точность группы на выбранном CSV', chr(10).join(lines))
             run(lambda: compare_files(source, target, custom), ready)
 
+    def inspect_errors():
+        from diagnostics import inspect_file
+        from tkinter import ttk
+        popup = tk.Toplevel(root)
+        popup.title('Разбор ошибок')
+        popup.transient(root)
+        popup.resizable(False, False)
+        panel = ttk.Frame(popup, padding=18)
+        panel.pack(fill='both', expand=True)
+        ttk.Label(panel, text='Первый и второй методы').pack(anchor='w')
+        pairs = ttk.Combobox(panel, state='readonly', width=49, values=[
+            'Исходная CNN и CNN с разными длинами',
+            'Регрессия через язык и прямая регрессия'])
+        pairs.current(0)
+        pairs.pack(pady=(4, 12))
+        ttk.Label(panel, text='Сколько символов учитывать').pack(anchor='w')
+        length = ttk.Combobox(panel, state='readonly', width=49,
+                              values=['Весь текст', 'Первые 10', 'Первые 30'])
+        length.current(0)
+        length.pack(pady=(4, 12))
+        ttk.Label(panel, text='На входе нужен CSV со столбцами language и text.').pack(anchor='w')
+
+        def start():
+            kind = ('cnn', 'linear')[pairs.current()]
+            size = (None, 10, 30)[length.current()]
+            source = choose('csv')
+            if not source:
+                return
+            target = choose('csv', True)
+            if not target:
+                return
+            popup.destroy()
+
+            def ready(stats):
+                lines = [f"Проверено текстов — {stats['n']}",
+                         f"Оба метода верны — {stats['both']}",
+                         f"Верен только первый — {stats['left_only']}",
+                         f"Верен только второй — {stats['right_only']}",
+                         f"Ошиблись оба — {stats['neither']}",
+                         f"Разница точности второго и первого — {stats['delta_pp']:+.2f} п. п."]
+                if stats['mistakes']:
+                    lines.append('Частые ошибки второго метода')
+                    for actual, predicted, count in stats['mistakes'][:3]:
+                        lines.append(f'{actual} → {predicted}  ({count})')
+                messagebox.showinfo('Результаты сравнения групп', chr(10).join(lines), parent=root)
+            run(lambda: inspect_file(source, target, kind, size), ready)
+
+        ttk.Button(panel, text='Выбрать данные и сохранить ошибки…',
+                   command=start).pack(anchor='e', pady=(16, 0))
+
     for name, entries in [('Файл', [('Открыть текст…', open_text), ('Сохранить текст…', save_text),
                                      ('Обработать CSV…', batch)]),
                           ('Модель', [('Обучить TF-IDF на CSV…', training),
                                       ('Сохранить TF-IDF…', save), ('Загрузить TF-IDF…', load)]),
                           ('Эксперимент', [('Разделить и сохранить выборки…', split),
-                                           ('Сравнить модели и сохранить CSV…', compare)])]:
+                                           ('Сравнить модели и сохранить CSV…', compare),
+                                           ('Разбор ошибок…', inspect_errors)])]:
         section = tk.Menu(menu, tearoff=False)
         menu.add_cascade(label=name, menu=section)
         for title, fn in entries:
