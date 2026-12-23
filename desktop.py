@@ -77,6 +77,69 @@ def error_message(error):
     return str(error)
 
 
+def length_table(records, metric):
+    from experiments import LENGTHS
+    table = {}
+    for entry in records:
+        table.setdefault(entry['model'], {})[entry['length']] = entry[metric]
+    # Сравниваем исходные значения до округления для вывода в окне.
+    best = min if metric == 'unknown' else max
+    leaders = {key: best(row[key] for row in table.values()) for key in LENGTHS}
+    return table, leaders
+
+
+def show_lengths(root, records, target):
+    from tkinter import ttk
+    window = tk.Toplevel(root)
+    window.title('LinguaNet · Длина текста')
+    window.minsize(610, 510)
+    window.transient(root)
+    panel = ttk.Frame(window, padding=20)
+    panel.pack(fill='both', expand=True)
+    ttk.Label(panel, text='Сравнение моделей', font=('Segoe UI', 16, 'bold')).pack(anchor='w')
+    ttk.Label(panel, text=f"Контрольных записей — {records[0]['n']}  ·  Выгрузка — {Path(target).name}",
+              wraplength=560).pack(anchor='w', pady=(3, 14))
+    metrics = {'Точность группы': 'group_accuracy', 'Macro-F1 по группам': 'macro_f1',
+               'Число отказов': 'unknown'}
+    selector = ttk.Combobox(panel, values=list(metrics), state='readonly', width=25)
+    selector.current(0)
+    selector.pack(anchor='w')
+    grid = ttk.Frame(panel)
+    grid.pack(fill='x', pady=12)
+    note = ttk.Label(panel, wraplength=560)
+    note.pack(anchor='w')
+    ttk.Button(panel, text='Закрыть', command=window.destroy).pack(anchor='e', pady=(12, 0))
+
+    def render(event=None):
+        for widget in grid.winfo_children():
+            widget.destroy()
+        metric = metrics[selector.get()]
+        table, leaders = length_table(records, metric)
+        for col, title in enumerate(('Метод', '10 символов', '30 символов', 'Весь текст')):
+            grid.columnconfigure(col, weight=1)
+            tk.Label(grid, text=title, bg='#173658', fg='white', anchor='w' if not col else 'e',
+                     padx=12, pady=7, font=('Segoe UI', 10, 'bold')).grid(row=0, column=col, sticky='ew')
+        for i, (name, row) in enumerate(table.items(), 1):
+            bg = '#f1f5fa' if i % 2 else '#ffffff'
+            tk.Label(grid, text=name, bg=bg, fg='#172c45', padx=12, pady=6,
+                     anchor='w', font=('Segoe UI', 10)).grid(row=i, column=0, sticky='ew')
+            for col, (key, top) in enumerate(leaders.items(), 1):
+                value = row[key]
+                text = str(value) if metric == 'unknown' else f'{value:.2%}'.replace('.', ',')
+                tk.Label(grid, text=text, padx=12, pady=6, anchor='e',
+                         bg='#d4f1e7' if value == top else bg, fg='#123b36',
+                         font=('Segoe UI', 10, 'bold' if value == top else 'normal')).grid(
+                             row=i, column=col, sticky='ew')
+        note.config(text={
+            'unknown': 'Выделено меньшее число отказов. Ошибочные ответы сюда не входят.',
+            'group_accuracy': 'Выделена наибольшая доля верных ответов. Отказы считаются ошибками.',
+            'macro_f1': 'Показано среднее F1 по группам контрольной выборки. Каждая группа имеет одинаковый вес.'
+        }[metric])
+
+    selector.bind('<<ComboboxSelected>>', render)
+    render()
+
+
 def install(root, selector, current, register, box, analyze):
     menu = tk.Menu(root, tearoff=False)
     root.config(menu=menu)
@@ -182,18 +245,21 @@ def install(root, selector, current, register, box, analyze):
                 run(lambda: save_split(source, folder),
                     lambda n: messagebox.showinfo('LinguaNet', f'Обучение — {n[0]} • Контроль — {n[1]}'))
 
-    def compare():
+    def compare(by_length=False):
         from experiments import compare_files
-        source = choose('csv')
+        source = choose('csv', title='Контрольная выборка — CSV с полями language и text')
         if not source:
             return
-        target = choose('csv', True)
+        target = choose('csv', True, 'Сохранить сравнение в новый CSV')
         if target:
             custom = current() if selector.get() == 'Моя TF-IDF' else None
             def ready(rows):
+                if by_length:
+                    show_lengths(root, rows, target)
+                    return
                 lines = [f'{title} — {score:.2%}' for title, _, _, score, _ in rows]
                 messagebox.showinfo('Точность группы на выбранном CSV', chr(10).join(lines))
-            run(lambda: compare_files(source, target, custom), ready)
+            run(lambda: compare_files(source, target, custom, by_length=by_length), ready)
 
     def inspect_errors():
         from diagnostics import inspect_file
@@ -291,6 +357,7 @@ def install(root, selector, current, register, box, analyze):
                                       ('Сохранить TF-IDF…', save), ('Загрузить TF-IDF…', load)]),
                           ('Эксперимент', [('Разделить и сохранить выборки…', split),
                                            ('Сравнить модели и сохранить CSV…', compare),
+                                           ('Сравнить по длине текста…', lambda: compare(True)),
                                            ('Разбор ошибок…', inspect_errors),
                                            ('Проверить данные…', audit_files)])]:
         section = tk.Menu(menu, tearoff=False)

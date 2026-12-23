@@ -66,33 +66,54 @@ def labelled(path):
     return rows
 
 
-def compare_files(source, target, custom=None):
-    rows = labelled(source)
-    results = []
-    # В памяти одновременно хранится только один дополнительный классификатор.
-    for title, filename in FILES.items():
-        path = MODEL_PATH.with_name(filename)
-        if not path.exists():
-            continue
-        model = load_saved(path)
-        if model.get('algorithm') == 'linear':
-            from linear import benchmark
-            scores = benchmark(model, rows)
-        else:
-            scores = evaluate(model, rows)
-        results.append((title, len(rows), scores['language_accuracy'],
-                        scores['group_accuracy'], scores['unknown']))
-        if 'direct_group_accuracy' in scores:
-            results.append(('Прямая регрессия', len(rows), None,
-                            scores['direct_group_accuracy'], scores['unknown']))
+LENGTHS = {'10': 10, '30': 30, 'full': None}
+
+
+def score_rows(rows, custom, lengths):
+    from report import grouped, summary
+    from itertools import chain
+    # Веса загружаются один раз на все длины. Для прямой регрессии берём
+    # её собственную матрицу групп, без пересчёта через метки языка.
+    available = ((name, MODEL_PATH.with_name(file)) for name, file in FILES.items())
+    sources = ((name, path) for name, path in available if path.is_file())
     if custom is not None:
-        scores = evaluate(custom, rows)
-        results.append(('Моя TF-IDF', len(rows), scores['language_accuracy'],
-                        scores['group_accuracy'], scores['unknown']))
+        sources = chain(sources, [('Моя TF-IDF', None)])
+    for name, path in sources:
+        model = load_saved(path) if path is not None else custom
+        for key in lengths:
+            size = LENGTHS[key]
+            sample = rows if size is None else [(label, text[:size]) for label, text in rows]
+            if model.get('algorithm') == 'linear':
+                from linear import benchmark
+                scores = benchmark(model, sample)
+            else:
+                scores = evaluate(model, sample)
+            matrices = [(name, scores['language_accuracy'], grouped(scores['confusion']))]
+            if 'direct_confusion' in scores:
+                matrices.append(('Прямая регрессия', None, scores['direct_confusion']))
+            for title, language_accuracy, matrix in matrices:
+                metrics = summary(matrix)
+                yield dict(model=title, length=key, n=len(rows),
+                           language_accuracy=language_accuracy, group_accuracy=metrics['accuracy'],
+                           unknown=scores['unknown'], correct=metrics['correct'],
+                           macro_f1=metrics['macro_f1'])
+        del model
+
+
+def compare_files(source, target, custom=None, *, by_length=False):
+    if Path(target).exists():
+        raise FileExistsError(target)
+    rows = labelled(source)
+    lengths = LENGTHS if by_length else ('full',)
+    results = list(score_rows(rows, custom, lengths))
     if not results:
         raise ValueError('Нет доступных моделей')
+    # Сохраняем прежний формат выгрузки для сравнения полных текстов.
+    basic = ('model', 'n', 'language_accuracy', 'group_accuracy', 'unknown')
+    columns = tuple(results[0]) if by_length else basic
+    records = [tuple(row[k] for k in columns) for row in results]
     with open(target, 'x', encoding='utf-8-sig', newline='') as stream:
         out = csv.writer(stream)
-        out.writerow(('model', 'n', 'language_accuracy', 'group_accuracy', 'unknown'))
-        out.writerows(results)
-    return results
+        out.writerow(columns)
+        out.writerows(records)
+    return results if by_length else records
