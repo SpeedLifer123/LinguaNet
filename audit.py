@@ -60,7 +60,16 @@ def csv_rows(path, *, labelled=True):
     number = 0
     try:
         with open(path, encoding='utf-8-sig', newline='') as stream:
-            delimiter, fields = detect_header(stream.readline(), labelled)
+            header = stream.readline()
+            directive = header.rstrip('\r\n').lower()
+            declared = directive in ('sep=;', 'sep=,', 'sep=\t')
+            if declared:
+                header = stream.readline()
+            delimiter, fields = detect_header(header, labelled)
+            if declared:
+                if len(fields) > 1 and delimiter != directive[-1]:
+                    raise ValueError('Разделитель sep не совпадает с заголовком CSV')
+                delimiter = directive[-1]
             reader = csv.DictReader(stream, fieldnames=fields, delimiter=delimiter, strict=True)
             for number, row in enumerate(reader, 1):
                 malformed = None in row or None in row.values()

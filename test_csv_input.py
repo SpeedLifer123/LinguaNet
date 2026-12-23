@@ -109,3 +109,13 @@ class SplitRollbackTests(unittest.TestCase):
         with patch('experiments.csv.writer', interrupted), self.assertRaises(OSError):
             save_split(Path(__file__).with_name('example.csv'), folder)
         self.assertFalse(list(folder.iterdir()))
+
+class ExplicitDelimiterTests(unittest.TestCase):
+    def test_explicitdelimiter(self):
+        folder = Path(self.enterContext(TemporaryDirectory()))
+        source = folder / 'data.csv'
+        source.write_text('sep=;\nlanguage;text\nen;Hello, world', encoding='utf8')
+        self.assertEqual(labelled(source), [('Английский', 'Hello, world')])
+        source.write_text('sep=;\nlanguage,text\nen,hello', encoding='utf8')
+        with self.assertRaisesRegex(ValueError, 'sep'):
+            labelled(source)
