@@ -212,7 +212,16 @@ def main():
             print(json.dumps(report, ensure_ascii=False, indent=2))
             return
         model = load_model(args.model)
-        result = classify(' '.join(args.text) or input('Введите текст: '), model)
+        if args.text:
+            text = ' '.join(args.text)
+        elif sys.stdin.isatty():
+            try:
+                text = input('Введите текст: ')
+            except EOFError:
+                parser.error('Нет текста для анализа')
+        else:
+            text = sys.stdin.read()
+        result = classify(text, model)
         print(' · '.join(result) if result else 'Недостаточно данных для определения языка')
     except (OSError, ValueError, csv.Error, KeyError, TypeError, AttributeError) as error:
         parser.error(str(error))
