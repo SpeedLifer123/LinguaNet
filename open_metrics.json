@@ -1,0 +1,624 @@
+{
+  "known": {
+    "10": {
+      "n": 5964,
+      "accepted": 5601,
+      "rejection": 0.06086519114688129,
+      "by_language": {
+        "Арабский": {
+          "n": 498,
+          "accepted": 497,
+          "rejected": 1
+        },
+        "Корейский": {
+          "n": 500,
+          "accepted": 471,
+          "rejected": 29
+        },
+        "Индонезийский": {
+          "n": 484,
+          "accepted": 432,
+          "rejected": 52
+        },
+        "Японский": {
+          "n": 500,
+          "accepted": 472,
+          "rejected": 28
+        },
+        "Китайский": {
+          "n": 500,
+          "accepted": 461,
+          "rejected": 39
+        },
+        "Русский": {
+          "n": 500,
+          "accepted": 488,
+          "rejected": 12
+        },
+        "Испанский": {
+          "n": 498,
+          "accepted": 465,
+          "rejected": 33
+        },
+        "Французский": {
+          "n": 494,
+          "accepted": 465,
+          "rejected": 29
+        },
+        "Английский": {
+          "n": 500,
+          "accepted": 459,
+          "rejected": 41
+        },
+        "Хинди": {
+          "n": 493,
+          "accepted": 472,
+          "rejected": 21
+        },
+        "Португальский": {
+          "n": 497,
+          "accepted": 456,
+          "rejected": 41
+        },
+        "Немецкий": {
+          "n": 500,
+          "accepted": 463,
+          "rejected": 37
+        }
+      },
+      "accuracy_all": 0.8886653252850436,
+      "accuracy_accepted": 0.9462595965006249
+    },
+    "30": {
+      "n": 5964,
+      "accepted": 5707,
+      "rejection": 0.04309188464118042,
+      "by_language": {
+        "Арабский": {
+          "n": 498,
+          "accepted": 497,
+          "rejected": 1
+        },
+        "Корейский": {
+          "n": 500,
+          "accepted": 488,
+          "rejected": 12
+        },
+        "Индонезийский": {
+          "n": 484,
+          "accepted": 443,
+          "rejected": 41
+        },
+        "Японский": {
+          "n": 500,
+          "accepted": 492,
+          "rejected": 8
+        },
+        "Китайский": {
+          "n": 500,
+          "accepted": 474,
+          "rejected": 26
+        },
+        "Русский": {
+          "n": 500,
+          "accepted": 499,
+          "rejected": 1
+        },
+        "Испанский": {
+          "n": 498,
+          "accepted": 459,
+          "rejected": 39
+        },
+        "Французский": {
+          "n": 494,
+          "accepted": 476,
+          "rejected": 18
+        },
+        "Английский": {
+          "n": 500,
+          "rejected": 36,
+          "accepted": 464
+        },
+        "Хинди": {
+          "n": 493,
+          "accepted": 493
+        },
+        "Португальский": {
+          "n": 497,
+          "accepted": 447,
+          "rejected": 50
+        },
+        "Немецкий": {
+          "n": 500,
+          "accepted": 475,
+          "rejected": 25
+        }
+      },
+      "accuracy_all": 0.9443326626425218,
+      "accuracy_accepted": 0.9868582442614333
+    },
+    "full": {
+      "n": 5964,
+      "accepted": 5825,
+      "rejection": 0.023306505700871897,
+      "by_language": {
+        "Арабский": {
+          "n": 498,
+          "accepted": 498
+        },
+        "Корейский": {
+          "n": 500,
+          "accepted": 494,
+          "rejected": 6
+        },
+        "Индонезийский": {
+          "n": 484,
+          "accepted": 477,
+          "rejected": 7
+        },
+        "Японский": {
+          "n": 500,
+          "accepted": 499,
+          "rejected": 1
+        },
+        "Китайский": {
+          "n": 500,
+          "accepted": 449,
+          "rejected": 51
+        },
+        "Русский": {
+          "n": 500,
+          "accepted": 499,
+          "rejected": 1
+        },
+        "Испанский": {
+          "n": 498,
+          "accepted": 479,
+          "rejected": 19
+        },
+        "Французский": {
+          "n": 494,
+          "accepted": 490,
+          "rejected": 4
+        },
+        "Английский": {
+          "n": 500,
+          "accepted": 483,
+          "rejected": 17
+        },
+        "Хинди": {
+          "n": 493,
+          "accepted": 492,
+          "rejected": 1
+        },
+        "Португальский": {
+          "n": 497,
+          "accepted": 471,
+          "rejected": 26
+        },
+        "Немецкий": {
+          "n": 500,
+          "accepted": 494,
+          "rejected": 6
+        }
+      },
+      "accuracy_all": 0.9698189134808853,
+      "accuracy_accepted": 0.9929613733905579
+    }
+  },
+  "calibration_languages": {
+    "10": {
+      "n": 800,
+      "accepted": 315,
+      "rejection": 0.60625,
+      "by_language": {
+        "nld": {
+          "n": 100,
+          "accepted": 50,
+          "rejected": 50
+        },
+        "ell": {
+          "n": 100,
+          "rejected": 97,
+          "accepted": 3
+        },
+        "ita": {
+          "n": 100,
+          "accepted": 52,
+          "rejected": 48
+        },
+        "vie": {
+          "n": 100,
+          "rejected": 92,
+          "accepted": 8
+        },
+        "ukr": {
+          "n": 100,
+          "accepted": 85,
+          "rejected": 15
+        },
+        "pol": {
+          "n": 100,
+          "rejected": 77,
+          "accepted": 23
+        },
+        "fas": {
+          "n": 100,
+          "rejected": 47,
+          "accepted": 53
+        },
+        "tur": {
+          "n": 100,
+          "accepted": 41,
+          "rejected": 59
+        }
+      }
+    },
+    "30": {
+      "n": 800,
+      "accepted": 209,
+      "rejection": 0.73875,
+      "by_language": {
+        "nld": {
+          "n": 100,
+          "accepted": 35,
+          "rejected": 65
+        },
+        "ell": {
+          "n": 100,
+          "rejected": 100
+        },
+        "ita": {
+          "n": 100,
+          "accepted": 27,
+          "rejected": 73
+        },
+        "vie": {
+          "n": 100,
+          "rejected": 98,
+          "accepted": 2
+        },
+        "ukr": {
+          "n": 100,
+          "accepted": 94,
+          "rejected": 6
+        },
+        "pol": {
+          "n": 100,
+          "rejected": 97,
+          "accepted": 3
+        },
+        "fas": {
+          "n": 100,
+          "rejected": 62,
+          "accepted": 38
+        },
+        "tur": {
+          "n": 100,
+          "rejected": 90,
+          "accepted": 10
+        }
+      }
+    },
+    "full": {
+      "n": 800,
+      "accepted": 117,
+      "rejection": 0.85375,
+      "by_language": {
+        "nld": {
+          "n": 100,
+          "rejected": 99,
+          "accepted": 1
+        },
+        "ell": {
+          "n": 100,
+          "rejected": 99,
+          "accepted": 1
+        },
+        "ita": {
+          "n": 100,
+          "rejected": 100
+        },
+        "vie": {
+          "n": 100,
+          "rejected": 99,
+          "accepted": 1
+        },
+        "ukr": {
+          "n": 100,
+          "accepted": 100
+        },
+        "pol": {
+          "n": 100,
+          "rejected": 100
+        },
+        "fas": {
+          "n": 100,
+          "rejected": 86,
+          "accepted": 14
+        },
+        "tur": {
+          "n": 100,
+          "rejected": 100
+        }
+      }
+    }
+  },
+  "novel": {
+    "10": {
+      "n": 800,
+      "accepted": 357,
+      "rejection": 0.55375,
+      "by_language": {
+        "cat": {
+          "n": 100,
+          "accepted": 88,
+          "rejected": 12
+        },
+        "heb": {
+          "n": 100,
+          "rejected": 100
+        },
+        "bel": {
+          "n": 100,
+          "accepted": 92,
+          "rejected": 8
+        },
+        "swe": {
+          "n": 100,
+          "rejected": 43,
+          "accepted": 57
+        },
+        "ces": {
+          "n": 100,
+          "rejected": 76,
+          "accepted": 24
+        },
+        "ron": {
+          "n": 100,
+          "rejected": 46,
+          "accepted": 54
+        },
+        "hun": {
+          "n": 100,
+          "accepted": 41,
+          "rejected": 59
+        },
+        "tha": {
+          "n": 100,
+          "rejected": 99,
+          "accepted": 1
+        }
+      }
+    },
+    "30": {
+      "n": 800,
+      "accepted": 209,
+      "rejection": 0.73875,
+      "by_language": {
+        "cat": {
+          "n": 100,
+          "accepted": 51,
+          "rejected": 49
+        },
+        "heb": {
+          "n": 100,
+          "rejected": 100
+        },
+        "bel": {
+          "n": 100,
+          "accepted": 98,
+          "rejected": 2
+        },
+        "swe": {
+          "n": 100,
+          "rejected": 64,
+          "accepted": 36
+        },
+        "ces": {
+          "n": 100,
+          "rejected": 95,
+          "accepted": 5
+        },
+        "ron": {
+          "n": 100,
+          "rejected": 90,
+          "accepted": 10
+        },
+        "hun": {
+          "n": 100,
+          "rejected": 92,
+          "accepted": 8
+        },
+        "tha": {
+          "n": 100,
+          "rejected": 99,
+          "accepted": 1
+        }
+      }
+    },
+    "full": {
+      "n": 800,
+      "accepted": 115,
+      "rejection": 0.85625,
+      "by_language": {
+        "cat": {
+          "n": 100,
+          "rejected": 92,
+          "accepted": 8
+        },
+        "heb": {
+          "n": 100,
+          "rejected": 100
+        },
+        "bel": {
+          "n": 100,
+          "accepted": 99,
+          "rejected": 1
+        },
+        "swe": {
+          "n": 100,
+          "rejected": 94,
+          "accepted": 6
+        },
+        "ces": {
+          "n": 100,
+          "rejected": 99,
+          "accepted": 1
+        },
+        "ron": {
+          "n": 100,
+          "rejected": 100
+        },
+        "hun": {
+          "n": 100,
+          "rejected": 100
+        },
+        "tha": {
+          "n": 100,
+          "rejected": 99,
+          "accepted": 1
+        }
+      }
+    }
+  },
+  "fresh": {
+    "10": {
+      "n": 800,
+      "accepted": 417,
+      "rejection": 0.47875,
+      "by_language": {
+        "fin": {
+          "n": 100,
+          "accepted": 62,
+          "rejected": 38
+        },
+        "slk": {
+          "n": 100,
+          "rejected": 72,
+          "accepted": 28
+        },
+        "mar": {
+          "n": 100,
+          "accepted": 97,
+          "rejected": 3
+        },
+        "tam": {
+          "n": 100,
+          "rejected": 99,
+          "accepted": 1
+        },
+        "urd": {
+          "n": 100,
+          "accepted": 53,
+          "rejected": 47
+        },
+        "hrv": {
+          "n": 100,
+          "accepted": 35,
+          "rejected": 65
+        },
+        "mkd": {
+          "n": 100,
+          "accepted": 98,
+          "rejected": 2
+        },
+        "lit": {
+          "n": 100,
+          "accepted": 43,
+          "rejected": 57
+        }
+      }
+    },
+    "30": {
+      "n": 800,
+      "accepted": 291,
+      "rejection": 0.63625,
+      "by_language": {
+        "fin": {
+          "n": 100,
+          "rejected": 77,
+          "accepted": 23
+        },
+        "slk": {
+          "n": 100,
+          "rejected": 96,
+          "accepted": 4
+        },
+        "mar": {
+          "n": 100,
+          "accepted": 100
+        },
+        "tam": {
+          "n": 100,
+          "rejected": 99,
+          "accepted": 1
+        },
+        "urd": {
+          "n": 100,
+          "accepted": 45,
+          "rejected": 55
+        },
+        "hrv": {
+          "n": 100,
+          "accepted": 6,
+          "rejected": 94
+        },
+        "mkd": {
+          "n": 100,
+          "accepted": 98,
+          "rejected": 2
+        },
+        "lit": {
+          "n": 100,
+          "rejected": 86,
+          "accepted": 14
+        }
+      }
+    },
+    "full": {
+      "n": 800,
+      "accepted": 247,
+      "rejection": 0.69125,
+      "by_language": {
+        "fin": {
+          "n": 100,
+          "rejected": 100
+        },
+        "slk": {
+          "n": 100,
+          "rejected": 100
+        },
+        "mar": {
+          "n": 100,
+          "accepted": 99,
+          "rejected": 1
+        },
+        "tam": {
+          "n": 100,
+          "rejected": 99,
+          "accepted": 1
+        },
+        "urd": {
+          "n": 100,
+          "rejected": 54,
+          "accepted": 46
+        },
+        "hrv": {
+          "n": 100,
+          "rejected": 100
+        },
+        "mkd": {
+          "n": 100,
+          "accepted": 98,
+          "rejected": 2
+        },
+        "lit": {
+          "n": 100,
+          "rejected": 97,
+          "accepted": 3
+        }
+      }
+    }
+  }
+}

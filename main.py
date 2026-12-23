@@ -90,6 +90,9 @@ def predict_bayes(text, model):
 
 
 def classify(text, model=DEMO):
+    if model.get('algorithm') == 'open':
+        from open_set import predict
+        return predict(text, model)
     if model.get('algorithm') == 'linear':
         from linear import predict_both
         return predict_both(text, model)[0]

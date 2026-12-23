@@ -6,14 +6,16 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parent
-SOURCES = """audit.py sensitivity.py test_audit.py data_audit.json filtered_metrics.json
+SOURCES = """open_set.py outside_compare.py open_metrics.json outside_comparison.json test_open_set.py
+audit.py sensitivity.py test_audit.py data_audit.json filtered_metrics.json
 diagnostics.py paired_metrics.json test_diagnostics.py plots.py experiments.py mixed_metrics.json app.py main.py desktop.py compare.py wili.py charcnn.py linear.py report.py
 test_workflow.py test_main.py test_cnn.py package.py requirements.txt README.md
 EVALUATION.md LinguaNet.ipynb example.csv Start.cmd metrics.json linear_metrics.json
 cnn_metrics.json bayes_metrics.json""".split()
 from experiments import FILES
 MODELS = list(FILES.values())
-SOURCES.extend(['data/wili/train.csv', 'data/wili/test.csv', 'DATA.md'])
+SOURCES.extend(['data/wili/train.csv', 'data/wili/test.csv', 'DATA.md',
+                'data/wili/outside_train.csv', 'data/wili/outside_test.csv'])
 def build():
     dest = ROOT / 'dist'
     dest.mkdir(exist_ok=True)

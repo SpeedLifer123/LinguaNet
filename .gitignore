@@ -12,3 +12,6 @@ __pycache__/
 !/data/wili/test.csv
 /dist/
 
+
+!/data/wili/outside_train.csv
+!/data/wili/outside_test.csv

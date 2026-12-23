@@ -26,9 +26,10 @@ def build(root, model):
              'Char-CNN': MODEL_PATH.with_name('model3.npz'),
              'CNN • фразы': MODEL_PATH.with_name('model5.npz'),
              'Регрессия': MODEL_PATH.with_name('model4.npz'),
-             'TF-IDF': MODEL_PATH}
+             'TF-IDF': MODEL_PATH,
+             'С отказом': MODEL_PATH.with_name('model6.json.gz')}
     initial = 'Демо' if model is DEMO else {
-        'bayes': 'Наивный Байес', 'charcnn': 'Char-CNN', 'linear': 'Регрессия'
+        'bayes': 'Наивный Байес', 'charcnn': 'Char-CNN', 'linear': 'Регрессия', 'open': 'С отказом'
     }.get(model.get('algorithm'), 'TF-IDF')
     models = {initial: model}
     options = [initial] + [n for n, p in paths.items() if p.exists() and n != initial]
@@ -86,7 +87,9 @@ def build(root, model):
         language.config(text=('Язык — ' + result[0] +
                               ('   ·   Напрямую — ' + direct if direct else
                                '   ·   Короткий текст' if len(text) < 30 else ''))
-                        if result else 'Добавьте ещё несколько слов')
+                        if result else ('Недостаточно данных или язык вне списка'
+                                        if selected.get('algorithm') == 'open'
+                                        else 'Добавьте ещё несколько слов'))
         return 'break'
 
     def clear():

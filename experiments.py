@@ -5,7 +5,7 @@ from main import CODES, SAMPLES, MODEL_PATH, split_data, load_model, evaluate
 
 FILES = {'TF-IDF': 'model1.json.gz', 'Байес': 'model2.json.gz',
          'Char-CNN': 'model3.npz', 'Регрессия': 'model4.npz',
-         'CNN • фразы': 'model5.npz'}
+         'CNN • фразы': 'model5.npz', 'С отказом': 'model6.json.gz'}
 
 
 def save_split(source, folder):

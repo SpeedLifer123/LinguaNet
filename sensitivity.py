@@ -36,7 +36,10 @@ def run():
         if not rows:
             raise ValueError('После фильтрации не осталось примеров')
         metrics = {}
+        # Результаты исходного закрытого эксперимента фиксируем отдельно.
         for title, filename in FILES.items():
+            if title == 'С отказом':
+                continue
             model = load_model(filename)
             if model.get('algorithm') == 'linear':
                 scores = benchmark(model, rows)

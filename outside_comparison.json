@@ -1,0 +1,458 @@
+{
+  "calibration_languages": {
+    "10": {
+      "ita": {
+        "n": 100,
+        "initial": 26,
+        "bayes": 87,
+        "open": 52
+      },
+      "ukr": {
+        "n": 100,
+        "initial": 99,
+        "bayes": 99,
+        "open": 85
+      },
+      "nld": {
+        "n": 100,
+        "initial": 29,
+        "bayes": 87,
+        "open": 50
+      },
+      "ell": {
+        "n": 100,
+        "initial": 2,
+        "bayes": 84,
+        "open": 3
+      },
+      "pol": {
+        "n": 100,
+        "initial": 12,
+        "bayes": 87,
+        "open": 23
+      },
+      "tur": {
+        "n": 100,
+        "initial": 41,
+        "bayes": 85,
+        "open": 41
+      },
+      "vie": {
+        "n": 100,
+        "initial": 9,
+        "bayes": 79,
+        "open": 8
+      },
+      "fas": {
+        "n": 100,
+        "initial": 100,
+        "bayes": 100,
+        "open": 53
+      }
+    },
+    "30": {
+      "ita": {
+        "n": 100,
+        "initial": 14,
+        "bayes": 95,
+        "open": 27
+      },
+      "ukr": {
+        "n": 100,
+        "initial": 99,
+        "bayes": 100,
+        "open": 94
+      },
+      "nld": {
+        "n": 100,
+        "initial": 15,
+        "bayes": 95,
+        "open": 35
+      },
+      "ell": {
+        "n": 100,
+        "initial": 0,
+        "bayes": 92,
+        "open": 0
+      },
+      "pol": {
+        "n": 100,
+        "initial": 3,
+        "bayes": 95,
+        "open": 3
+      },
+      "tur": {
+        "n": 100,
+        "initial": 12,
+        "bayes": 92,
+        "open": 10
+      },
+      "vie": {
+        "n": 100,
+        "initial": 1,
+        "bayes": 92,
+        "open": 2
+      },
+      "fas": {
+        "n": 100,
+        "initial": 100,
+        "bayes": 100,
+        "open": 38
+      }
+    },
+    "full": {
+      "ita": {
+        "n": 100,
+        "initial": 0,
+        "bayes": 100,
+        "open": 0
+      },
+      "ukr": {
+        "n": 100,
+        "initial": 100,
+        "bayes": 100,
+        "open": 100
+      },
+      "nld": {
+        "n": 100,
+        "initial": 8,
+        "bayes": 98,
+        "open": 1
+      },
+      "ell": {
+        "n": 100,
+        "initial": 1,
+        "bayes": 98,
+        "open": 1
+      },
+      "pol": {
+        "n": 100,
+        "initial": 0,
+        "bayes": 98,
+        "open": 0
+      },
+      "tur": {
+        "n": 100,
+        "initial": 0,
+        "bayes": 100,
+        "open": 0
+      },
+      "vie": {
+        "n": 100,
+        "initial": 1,
+        "bayes": 99,
+        "open": 1
+      },
+      "fas": {
+        "n": 100,
+        "initial": 100,
+        "bayes": 100,
+        "open": 14
+      }
+    }
+  },
+  "novel": {
+    "10": {
+      "cat": {
+        "n": 100,
+        "initial": 59,
+        "bayes": 92,
+        "open": 88
+      },
+      "bel": {
+        "n": 100,
+        "initial": 97,
+        "bayes": 99,
+        "open": 92
+      },
+      "swe": {
+        "n": 100,
+        "initial": 33,
+        "bayes": 93,
+        "open": 57
+      },
+      "heb": {
+        "n": 100,
+        "initial": 0,
+        "bayes": 75,
+        "open": 0
+      },
+      "ces": {
+        "n": 100,
+        "initial": 9,
+        "bayes": 89,
+        "open": 24
+      },
+      "hun": {
+        "n": 100,
+        "initial": 30,
+        "bayes": 91,
+        "open": 41
+      },
+      "ron": {
+        "n": 100,
+        "initial": 27,
+        "bayes": 87,
+        "open": 54
+      },
+      "tha": {
+        "n": 100,
+        "initial": 1,
+        "bayes": 4,
+        "open": 1
+      }
+    },
+    "30": {
+      "cat": {
+        "n": 100,
+        "initial": 31,
+        "bayes": 95,
+        "open": 51
+      },
+      "bel": {
+        "n": 100,
+        "initial": 99,
+        "bayes": 100,
+        "open": 98
+      },
+      "swe": {
+        "n": 100,
+        "initial": 27,
+        "bayes": 96,
+        "open": 36
+      },
+      "heb": {
+        "n": 100,
+        "initial": 0,
+        "bayes": 98,
+        "open": 0
+      },
+      "ces": {
+        "n": 100,
+        "initial": 3,
+        "bayes": 90,
+        "open": 5
+      },
+      "hun": {
+        "n": 100,
+        "initial": 6,
+        "bayes": 90,
+        "open": 8
+      },
+      "ron": {
+        "n": 100,
+        "initial": 3,
+        "bayes": 92,
+        "open": 10
+      },
+      "tha": {
+        "n": 100,
+        "initial": 1,
+        "bayes": 18,
+        "open": 1
+      }
+    },
+    "full": {
+      "cat": {
+        "n": 100,
+        "initial": 9,
+        "bayes": 99,
+        "open": 8
+      },
+      "bel": {
+        "n": 100,
+        "initial": 99,
+        "bayes": 100,
+        "open": 99
+      },
+      "swe": {
+        "n": 100,
+        "initial": 13,
+        "bayes": 99,
+        "open": 6
+      },
+      "heb": {
+        "n": 100,
+        "initial": 0,
+        "bayes": 99,
+        "open": 0
+      },
+      "ces": {
+        "n": 100,
+        "initial": 1,
+        "bayes": 99,
+        "open": 1
+      },
+      "hun": {
+        "n": 100,
+        "initial": 0,
+        "bayes": 96,
+        "open": 0
+      },
+      "ron": {
+        "n": 100,
+        "initial": 1,
+        "bayes": 95,
+        "open": 0
+      },
+      "tha": {
+        "n": 100,
+        "initial": 1,
+        "bayes": 42,
+        "open": 1
+      }
+    }
+  },
+  "fresh": {
+    "10": {
+      "mkd": {
+        "n": 100,
+        "initial": 96,
+        "bayes": 99,
+        "open": 98
+      },
+      "fin": {
+        "n": 100,
+        "initial": 33,
+        "bayes": 87,
+        "open": 62
+      },
+      "lit": {
+        "n": 100,
+        "initial": 20,
+        "bayes": 84,
+        "open": 43
+      },
+      "tam": {
+        "n": 100,
+        "initial": 1,
+        "bayes": 2,
+        "open": 1
+      },
+      "urd": {
+        "n": 100,
+        "initial": 97,
+        "bayes": 100,
+        "open": 53
+      },
+      "mar": {
+        "n": 100,
+        "initial": 97,
+        "bayes": 99,
+        "open": 97
+      },
+      "slk": {
+        "n": 100,
+        "initial": 17,
+        "bayes": 86,
+        "open": 28
+      },
+      "hrv": {
+        "n": 100,
+        "initial": 23,
+        "bayes": 89,
+        "open": 35
+      }
+    },
+    "30": {
+      "mkd": {
+        "n": 100,
+        "initial": 98,
+        "bayes": 100,
+        "open": 98
+      },
+      "fin": {
+        "n": 100,
+        "initial": 15,
+        "bayes": 94,
+        "open": 23
+      },
+      "lit": {
+        "n": 100,
+        "initial": 6,
+        "bayes": 95,
+        "open": 14
+      },
+      "tam": {
+        "n": 100,
+        "initial": 1,
+        "bayes": 13,
+        "open": 1
+      },
+      "urd": {
+        "n": 100,
+        "initial": 97,
+        "bayes": 100,
+        "open": 45
+      },
+      "mar": {
+        "n": 100,
+        "initial": 98,
+        "bayes": 100,
+        "open": 100
+      },
+      "slk": {
+        "n": 100,
+        "initial": 1,
+        "bayes": 95,
+        "open": 4
+      },
+      "hrv": {
+        "n": 100,
+        "initial": 6,
+        "bayes": 96,
+        "open": 6
+      }
+    },
+    "full": {
+      "mkd": {
+        "n": 100,
+        "initial": 98,
+        "bayes": 100,
+        "open": 98
+      },
+      "fin": {
+        "n": 100,
+        "initial": 0,
+        "bayes": 98,
+        "open": 0
+      },
+      "lit": {
+        "n": 100,
+        "initial": 3,
+        "bayes": 100,
+        "open": 3
+      },
+      "tam": {
+        "n": 100,
+        "initial": 1,
+        "bayes": 26,
+        "open": 1
+      },
+      "urd": {
+        "n": 100,
+        "initial": 98,
+        "bayes": 99,
+        "open": 46
+      },
+      "mar": {
+        "n": 100,
+        "initial": 99,
+        "bayes": 100,
+        "open": 99
+      },
+      "slk": {
+        "n": 100,
+        "initial": 0,
+        "bayes": 99,
+        "open": 0
+      },
+      "hrv": {
+        "n": 100,
+        "initial": 0,
+        "bayes": 97,
+        "open": 0
+      }
+    }
+  }
+}
