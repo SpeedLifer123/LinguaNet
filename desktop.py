@@ -252,6 +252,36 @@ def install(root, selector, current, register, box, analyze):
                 messagebox.showinfo('Точность группы на выбранном CSV', chr(10).join(lines))
             run(lambda: compare_files(source, target, custom, by_length=by_length), ready)
 
+    def quality_report():
+        from quality import assess
+        source = choose('csv', title='Контрольная выборка со столбцами language и text')
+        if not source:
+            return
+        target = choose('json', True, 'Сохранить показатели по языкам и группам')
+        if not target:
+            return
+        model = current()
+        title = selector.get()
+
+        def ready(report):
+            groups = report['groups']
+            lines = [f"Модель — {title}", f"Проверено текстов — {groups['n']}",
+                     f"Отказов — {groups['rejected']}",
+                     f"Ошибок языка внутри верной группы — {report['within_group_errors']}"]
+            for key, name in [('languages', 'Языки'), ('groups', 'Группы')]:
+                stats = report[key]
+                lines.extend(['', name, f"Доля верных ответов — {stats['accuracy']:.2%}",
+                              f"Макро-F1 — {stats['macro_f1']:.2%}"])
+                if stats['accepted_accuracy'] is not None:
+                    lines.append(f"Среди определённых верно — {stats['accepted_accuracy']:.2%}")
+                if stats['errors']:
+                    error = stats['errors'][0]
+                    lines.append(f"Частая ошибка — {error['expected']} → "
+                                 f"{error['predicted']} ({error['count']})")
+            messagebox.showinfo('Качество выбранной модели', '\n'.join(lines), parent=root)
+
+        run(lambda: assess(source, target, model, title), ready)
+
     def inspect_errors():
         from diagnostics import inspect_file
         from tkinter import ttk
@@ -370,6 +400,7 @@ def install(root, selector, current, register, box, analyze):
                           ('Эксперимент', [('Разделить и сохранить выборки…', split),
                                            ('Сравнить модели и сохранить CSV…', compare),
                                            ('Сравнить по длине текста…', lambda: compare(True)),
+                                           ('Качество выбранной модели…', quality_report),
                                            ('Разбор ошибок…', inspect_errors),
                                            ('Проверить данные…', audit_files)])]:
         section = tk.Menu(menu, tearoff=False)
