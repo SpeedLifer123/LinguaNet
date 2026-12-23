@@ -329,6 +329,16 @@ def install(root, selector, current, register, box, analyze):
             messagebox.showinfo('Проверка данных', chr(10).join(lines), parent=root)
         run(lambda: export(source, control, target), ready)
 
+    def shortcut(action):
+        def handle(event):
+            if not busy:
+                action()
+            return 'break'
+        return handle
+
+    root.bind('<Control-o>', shortcut(open_text))
+    root.bind('<Control-s>', shortcut(save_text))
+
     for name, entries in [('Файл', [('Открыть текст…', open_text), ('Сохранить текст…', save_text),
                                      ('Обработать CSV…', batch)]),
                           ('Модель', [('Обучить TF-IDF на CSV…', training),
@@ -341,6 +351,7 @@ def install(root, selector, current, register, box, analyze):
         section = tk.Menu(menu, tearoff=False)
         menu.add_cascade(label=name, menu=section)
         for title, fn in entries:
-            section.add_command(label=title, command=fn)
+            keys = {open_text: 'Ctrl+O', save_text: 'Ctrl+S'}
+            section.add_command(label=title, command=fn, accelerator=keys.get(fn, ''))
 
 
