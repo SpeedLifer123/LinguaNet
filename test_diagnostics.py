@@ -24,6 +24,9 @@ class ComparisonTests(unittest.TestCase):
         self.assertEqual(report['left_only'], 1)
         self.assertEqual(report['right_only'], 2)
         self.assertEqual(report['delta_pp'], 20)
+        self.assertEqual(report['left_accuracy'], 2/5)
+        self.assertEqual(report['right_accuracy'], 3/5)
+        self.assertEqual(report['p'], exact_test(1, 2))
         self.assertIn(['a', 'Отказ', 1], report['mistakes'])
 
     def test_empty(self):

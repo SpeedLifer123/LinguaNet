@@ -291,7 +291,10 @@ def install(root, selector, current, register, box, analyze):
                          f"Верен только первый — {stats['left_only']}",
                          f"Верен только второй — {stats['right_only']}",
                          f"Ошиблись оба — {stats['neither']}",
-                         f"Разница точности второго и первого — {stats['delta_pp']:+.2f} п. п."]
+                         f"Точность первого метода — {stats['left_accuracy']:.2%}",
+                         f"Точность второго метода — {stats['right_accuracy']:.2%}",
+                         f"Разница точности второго и первого — {stats['delta_pp']:+.2f} п. п.",
+                         f"Точный тест Мак-Немара, p = {stats['p']:.4g}"]
                 if stats['mistakes']:
                     lines.append('Частые ошибки второго метода')
                     for actual, predicted, count in stats['mistakes'][:3]:
