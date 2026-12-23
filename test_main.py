@@ -70,3 +70,13 @@ class JsonPredictionTests(unittest.TestCase):
         import subprocess, sys, json
         data = subprocess.check_output([sys.executable, 'main.py', '--json', '12'])
         self.assertEqual(json.loads(data), {'language': None, 'group': None})
+
+class WindowsProfileTests(unittest.TestCase):
+    def test_windowsprofile(self):
+        from main import DEMO, load_model
+        import json, tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / 'model.JSON'
+            path.write_text(json.dumps(DEMO), encoding='utf-8-sig')
+            self.assertEqual(load_model(path), DEMO)

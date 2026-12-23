@@ -166,7 +166,7 @@ def load_model(path=None):
             return DEMO
         path = MODEL_PATH
     path = Path(path)
-    if path.suffix == '.npz':
+    if path.suffix.lower() == '.npz':
         import numpy as np
         with np.load(path, allow_pickle=False) as archive:
             if 'direct' in archive:
@@ -174,7 +174,7 @@ def load_model(path=None):
                 return load(path)
         from charcnn import load
         return load(path)
-    with (gzip.open if path.suffix == '.gz' else open)(path, 'rt', encoding='utf8') as f:
+    with (gzip.open if path.suffix.lower() == '.gz' else open)(path, 'rt', encoding='utf-8-sig') as f:
         model = json.load(f)
     if not isinstance(model, dict) or model.get('version') != 1:
         raise ValueError('Неизвестный формат модели')
