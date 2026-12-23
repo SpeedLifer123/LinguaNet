@@ -197,6 +197,8 @@ def main():
     args = parser.parse_args()
     try:
         if args.train:
+            if args.text:
+                parser.error('При обучении передайте только CSV и путь для сохранения модели')
             path = args.model or Path('model.json')
             if path.resolve() == args.train.resolve() or path.suffix.lower() != '.json':
                 parser.error('Для модели нужен отдельный файл JSON')
