@@ -196,8 +196,20 @@ def main():
     parser.add_argument('--model', type=Path, help='файл модели или новый JSON при обучении')
     modes.add_argument('--file', type=Path, metavar='TXT', help='прочитать текст UTF-8 из файла')
     parser.add_argument('--json', action='store_true', help='вывести прогноз в формате JSON')
+    modes.add_argument('--languages', action='store_true', help='показать коды языков и группы')
     args = parser.parse_args()
     try:
+        if args.languages:
+            if args.text or args.model:
+                parser.error('Для справочника модель и текст не нужны')
+            entries = [dict(code=code, language=name, group=SAMPLES[name][0])
+                       for code, name in CODES.items()]
+            if args.json:
+                print(json.dumps(entries, ensure_ascii=False))
+            else:
+                for entry in entries:
+                    print(*entry.values(), sep='\t')
+            return
         if args.train:
             if args.text:
                 parser.error('При обучении передайте только CSV и путь для сохранения модели')
