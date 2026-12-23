@@ -82,4 +82,8 @@ if __name__ == '__main__':
     parser.add_argument('--model', choices=list(FILES.values()), nargs='+')
     parser.add_argument('--size', choices=list(SIZES), nargs='+')
     args = parser.parse_args()
-    raise SystemExit(int(bool(verify(args.model or FILES.values(), args.size or SIZES))))
+    try:
+        failures = verify(args.model or FILES.values(), args.size or SIZES)
+    except (OSError, ValueError, KeyError) as error:
+        parser.error(f'Не удалось проверить результаты — {error}')
+    raise SystemExit(int(bool(failures)))
