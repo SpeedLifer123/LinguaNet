@@ -194,6 +194,7 @@ def main():
     modes = parser.add_mutually_exclusive_group()
     modes.add_argument('--train', type=Path, metavar='CSV', help='обучить TF-IDF на полях language и text')
     parser.add_argument('--model', type=Path, help='файл модели или новый JSON при обучении')
+    modes.add_argument('--file', type=Path, metavar='TXT', help='прочитать текст UTF-8 из файла')
     args = parser.parse_args()
     try:
         if args.train:
@@ -212,7 +213,11 @@ def main():
             print(json.dumps(report, ensure_ascii=False, indent=2))
             return
         model = load_model(args.model)
-        if args.text:
+        if args.file:
+            if args.text:
+                parser.error('Выберите текст или файл TXT')
+            text = args.file.read_text(encoding='utf-8-sig')
+        elif args.text:
             text = ' '.join(args.text)
         elif sys.stdin.isatty():
             try:
