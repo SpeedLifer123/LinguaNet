@@ -187,10 +187,13 @@ def main():
         from app import launch
         launch()
         return
-    parser = argparse.ArgumentParser(description='LinguaNet')
-    parser.add_argument('text', nargs='*')
-    parser.add_argument('--train', type=Path, metavar='CSV')
-    parser.add_argument('--model', type=Path)
+    parser = argparse.ArgumentParser(
+        description='LinguaNet — определение языка и языковой группы',
+        epilog='Без аргументов открывается окно приложения.')
+    parser.add_argument('text', nargs='*', help='текст для анализа')
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument('--train', type=Path, metavar='CSV', help='обучить TF-IDF на полях language и text')
+    parser.add_argument('--model', type=Path, help='файл модели или новый JSON при обучении')
     args = parser.parse_args()
     try:
         if args.train:
