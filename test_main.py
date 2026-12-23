@@ -129,3 +129,14 @@ class StreamingEvaluationTests(unittest.TestCase):
         self.assertEqual(evaluate(DEMO, iter([('Русский', '123')]))['unknown'], 1)
         with self.assertRaises(ValueError):
             evaluate(DEMO, iter([]))
+
+class InvalidClassMapTests(unittest.TestCase):
+    def test_invalidclassmap(self):
+        import tempfile, json
+        from pathlib import Path
+        from main import load_model
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / 'weights.json'
+            path.write_text(json.dumps(dict(version=1, algorithm='bayes', counts={}, totals={})))
+            with self.assertRaisesRegex(ValueError, 'классы'):
+                load_model(path)

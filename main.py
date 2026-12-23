@@ -171,10 +171,13 @@ def validate_profile(model):
         raise ValueError('Нужна модель TF-IDF с поддерживаемыми языками')
     if model.get('algorithm') or not isinstance(model.get('weights'), dict):
         raise ValueError('Некорректный формат весов')
+    # Веса IDF ограничены формулой 1 + ln(N / df), профили нормированы.
     from math import isfinite
     for table in [model['weights'], *profiles.values()]:
+        limit = 1 + log(len(profiles)) if table is model['weights'] else 1.0
         if not isinstance(table, dict) or not table or not all(
-                type(v) in (float, int) and 0 <= v <= 1e100 and isfinite(v) for v in table.values()):
+                type(v) in (float, int) and 0 <= v <= limit + 1e-12 and isfinite(v)
+                for v in table.values()):
             raise ValueError('Некорректные веса модели')
     for profile in profiles.values():
         if not profile.keys() <= model['weights'].keys() or not any(profile.values()):
@@ -214,6 +217,13 @@ def _read_model(path=None):
         raise ValueError('Неизвестный формат модели')
     if model.get('algorithm') is None:
         validate_profile(model)
+    elif model['algorithm'] == 'bayes':
+        counts, totals = model.get('counts'), model.get('totals')
+        if (not isinstance(counts, dict) or not isinstance(totals, dict)
+                or len(counts) < 2 or counts.keys() != totals.keys()
+                or not counts.keys() <= SAMPLES.keys()
+                or not all(isinstance(row, dict) and row for row in counts.values())):
+            raise ValueError('Несогласованные классы байесовской модели')
     return model
 
 
