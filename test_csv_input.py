@@ -159,3 +159,12 @@ class CrossLabelsTests(unittest.TestCase):
         control = folder / 'control.csv'
         control.write_text('language,text\nde,HELLO!', encoding='utf8')
         self.assertEqual(audit(source, control)['overlap']['conflicting_test_rows'], [1])
+
+class ShortOverlapTests(unittest.TestCase):
+    def test_shortoverlap(self):
+        folder = Path(self.enterContext(TemporaryDirectory()))
+        source = folder / 'data.csv'
+        source.write_text('language,text\nen,First line and more', encoding='utf8')
+        control = folder / 'control.csv'
+        control.write_text('language,text\nen,First line but different', encoding='utf8')
+        self.assertEqual(audit(source, control)['overlap']['matching_starts'], {'10': 1, '30': 0})
