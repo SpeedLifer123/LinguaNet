@@ -37,6 +37,18 @@ def build():
                                              env={**__import__('os').environ, 'PYTHONUTF8': '1'})
             if 'Русский' not in output:
                 raise ValueError(path)
+        # Проверяем публичный интерфейс архива на примере из комплекта.
+        # Каталог временный, поэтому результаты проверки не попадут внутрь ZIP.
+        import csv
+        target = temp / 'predictions.csv'
+        subprocess.run([sys.executable, 'main.py', '--batch', 'example.csv', str(target)],
+                       cwd=project, check=True, stdout=subprocess.PIPE)
+        with target.open(encoding='utf-8-sig', newline='') as stream:
+            predictions = list(csv.DictReader(stream))
+        with (project / 'example.csv').open(encoding='utf-8-sig', newline='') as stream:
+            expected = sum(1 for _ in csv.DictReader(stream))
+        if not predictions or [row['row'] for row in predictions] != [str(i+1) for i in range(expected)]:
+            raise ValueError('Нарушена нумерация записей в пакетном режиме')
         archive.replace(dest / archive.name)
 
 
