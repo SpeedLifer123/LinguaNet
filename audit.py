@@ -72,6 +72,8 @@ def csv_rows(path, *, labelled=True):
                 delimiter = directive[-1]
             reader = csv.DictReader(stream, fieldnames=fields, delimiter=delimiter, strict=True)
             for number, row in enumerate(reader, 1):
+                if any('\x00' in value for value in row.values() if isinstance(value, str)):
+                    raise ValueError(f'Запись {number} — нулевой символ. Проверьте кодировку UTF-8.')
                 malformed = None in row or None in row.values()
                 yield number, row, malformed
     except UnicodeDecodeError as error:

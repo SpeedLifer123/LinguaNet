@@ -119,3 +119,11 @@ class ExplicitDelimiterTests(unittest.TestCase):
         source.write_text('sep=;\nlanguage,text\nen,hello', encoding='utf8')
         with self.assertRaisesRegex(ValueError, 'sep'):
             labelled(source)
+
+class NullBytesTests(unittest.TestCase):
+    def test_nullbytes(self):
+        folder = Path(self.enterContext(TemporaryDirectory()))
+        source = folder / 'data.csv'
+        source.write_bytes(b'language,text\nen,hel\x00lo')
+        with self.assertRaisesRegex(ValueError, 'Запись 1'):
+            labelled(source)
