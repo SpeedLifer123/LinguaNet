@@ -127,3 +127,10 @@ class NullBytesTests(unittest.TestCase):
         source.write_bytes(b'language,text\nen,hel\x00lo')
         with self.assertRaisesRegex(ValueError, 'Запись 1'):
             labelled(source)
+
+class UnicodeSpreadsheetTests(unittest.TestCase):
+    def test_unicodespreadsheet(self):
+        folder = Path(self.enterContext(TemporaryDirectory()))
+        source = folder / 'data.csv'
+        source.write_text('language\ttext\nru\tТекст таблицы', encoding='utf-16')
+        self.assertEqual(labelled(source), [('Русский', 'Текст таблицы')])

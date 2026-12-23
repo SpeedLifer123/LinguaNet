@@ -41,6 +41,8 @@ def detect_header(line, labelled):
         fields = [name.strip().lower() for name in fields]
         if required.issubset(fields):
             candidates.append((delimiter, fields))
+    if '\x00' in line:
+        raise ValueError('Проверьте кодировку заголовка CSV. Нужен UTF-8.')
     if not candidates:
         names = 'language и text' if labelled else 'text'
         raise ValueError(f'Проверьте заголовок CSV. Обязательные поля — {names}')
@@ -59,7 +61,10 @@ def csv_rows(path, *, labelled=True):
     """Номер записи не зависит от переводов строки внутри поля в кавычках."""
     number = 0
     try:
-        with open(path, encoding='utf-8-sig', newline='') as stream:
+        with open(path, 'rb') as binary:
+            signature = binary.read(2)
+        encoding = 'utf-16' if signature in (b'\xff\xfe', b'\xfe\xff') else 'utf-8-sig'
+        with open(path, encoding=encoding, newline='') as stream:
             header = stream.readline()
             directive = header.rstrip('\r\n').lower()
             declared = directive in ('sep=;', 'sep=,', 'sep=\t')
