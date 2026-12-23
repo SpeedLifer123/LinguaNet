@@ -116,3 +116,9 @@ class EmptyFeaturesTests(unittest.TestCase):
         from main import train
         with self.assertRaisesRegex(ValueError, 'min_count'):
             train([('Русский', 'слово'), ('Английский', 'word')], min_count=99)
+
+class BayesClassesTests(unittest.TestCase):
+    def test_bayesclasses(self):
+        from main import fit_bayes
+        with self.assertRaises(ValueError):
+            fit_bayes([('Русский', 'книга')])

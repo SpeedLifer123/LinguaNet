@@ -71,6 +71,8 @@ def fit_bayes(rows):
     counts = {}
     for name, text in rows:
         counts.setdefault(name, Counter()).update(features(text))
+    if len(counts) < 2 or not all(counts.values()):
+        raise ValueError('Для Байеса нужны хотя бы два языка с непустыми признаками')
     vocabulary = set().union(*(c.keys() for c in counts.values()))
     totals = {name: log(sum(c.values()) + len(vocabulary)) for name, c in counts.items()}
     return dict(version=1, counts=counts, totals=totals, algorithm='bayes')
