@@ -185,7 +185,8 @@ def _read_model(path=None):
         return load(path)
     with (gzip.open if path.suffix.lower() == '.gz' else open)(path, 'rt', encoding='utf-8-sig') as f:
         model = json.load(f)
-    if not isinstance(model, dict) or model.get('version') != 1:
+    if (not isinstance(model, dict) or type(model.get('version')) is not int
+            or model['version'] != 1 or model.get('algorithm') not in (None, 'bayes', 'open')):
         raise ValueError('Неизвестный формат модели')
     return model
 

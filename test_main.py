@@ -91,3 +91,15 @@ class TruncatedWeightsTests(unittest.TestCase):
             path.write_bytes(bytes([31, 139, 8]))
             with self.assertRaisesRegex(ValueError, 'повреждён'):
                 load_model(path)
+
+class UnsupportedFormatTests(unittest.TestCase):
+    def test_unsupportedformat(self):
+        from main import load_model
+        from pathlib import Path
+        import tempfile
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / 'model.json'
+            for text in ('{"version":true}', '{"version":1,"algorithm":"other"}'):
+                path.write_text(text, encoding='utf8')
+                with self.assertRaises(ValueError):
+                    load_model(path)
