@@ -86,6 +86,9 @@ class AuditTests(unittest.TestCase):
         root = Path(__file__).parent
         audit_data = json.loads((root / 'data_audit.json').read_text(encoding='utf8'))
         results = json.loads((root / 'filtered_metrics.json').read_text(encoding='utf8'))
+        self.assertFalse(audit_data['untested_languages'])
+        self.assertFalse(audit_data['train']['insufficient'])
+        self.assertFalse(audit_data['overlap']['conflicting_test_rows'])
         self.assertEqual(results['full']['excluded'], len(audit_data['overlap']['affected_test_rows']))
         for result in results.values():
             self.assertEqual(result['n'] + result['excluded'], audit_data['test']['total'])
