@@ -1,0 +1,187 @@
+"""Local project data operations for the desktop application."""
+import csv
+import json
+from pathlib import Path
+from queue import Queue
+from threading import Thread
+import tkinter as tk
+from tkinter import filedialog, messagebox
+from main import train, evaluate, split_data, classify, load_model, SAMPLES
+
+
+def train_file(path):
+    training, testing = split_data(path)
+    model = train(training)
+    report = evaluate(model, testing)
+    return model, report
+
+
+def save_profile(path, model):
+    if 'profiles' not in model:
+        raise ValueError('Для экспорта выберите обученный профиль TF-IDF')
+    with Path(path).open('x', encoding='utf8') as stream:
+        json.dump(model, stream, ensure_ascii=False)
+
+
+def import_profile(path):
+    model = load_model(path)
+    profiles = model.get('profiles')
+    if not isinstance(profiles, dict) or len(profiles) < 2 or not set(profiles) <= SAMPLES.keys():
+        raise ValueError('Нужна модель TF-IDF с поддерживаемыми языками')
+    if model.get('algorithm') or not isinstance(model.get('weights'), dict):
+        raise ValueError('Некорректный формат весов')
+    from math import isfinite
+    for table in [model['weights'], *profiles.values()]:
+        if not isinstance(table, dict) or not table or not all(
+                type(v) in (float, int) and isfinite(v) and v >= 0 for v in table.values()):
+            raise ValueError('Некорректные веса модели')
+    return model
+
+
+def export_predictions(source, target, model):
+    with open(source, encoding='utf-8-sig', newline='') as stream:
+        reader = csv.DictReader(stream)
+        if 'text' not in (reader.fieldnames or []):
+            raise ValueError('В CSV нужен столбец text')
+        results = []
+        for number, row in enumerate(reader, 1):
+            result = classify(row.get('text') or '', model)
+            results.append((number, *(result or ('Не определён', 'Не определена'))))
+    if not results:
+        raise ValueError('В файле нет текстов')
+    with open(target, 'x', encoding='utf-8-sig', newline='') as stream:
+        writer = csv.writer(stream)
+        writer.writerow(('row', 'language', 'group'))
+        writer.writerows(results)
+    return len(results)
+
+
+def install(root, selector, current, register, box, analyze):
+    menu = tk.Menu(root, tearoff=False)
+    root.config(menu=menu)
+    tasks = Queue()
+    busy = False
+
+    def poll():
+        nonlocal busy
+        if tasks.empty():
+            root.after(100, poll)
+            return
+        busy = False
+        root.title('LinguaNet')
+        done, result = tasks.get()
+        if done is None:
+            detail = 'Выберите новое имя файла' if isinstance(result, FileExistsError) else str(result)
+            messagebox.showerror('LinguaNet', detail, parent=root)
+        else:
+            done(result)
+
+    def run(job, done):
+        nonlocal busy
+        if busy:
+            messagebox.showinfo('LinguaNet', 'Дождитесь завершения операции')
+            return
+        def worker():
+            try:
+                tasks.put((done, job()))
+            except Exception as error:
+                tasks.put((None, error))
+        busy = True
+        root.title('LinguaNet  ·  Обработка…')
+        Thread(target=worker, daemon=True).start()
+        root.after(100, poll)
+
+    def choose(ext, save=False):
+        dialog = filedialog.asksaveasfilename if save else filedialog.askopenfilename
+        return dialog(parent=root, defaultextension='.' + ext,
+                      filetypes=[(ext.upper(), '*.' + ext)])
+
+    def open_text():
+        path = choose('txt')
+        if path:
+            def display(text):
+                box.delete('1.0', 'end')
+                box.insert('1.0', text)
+                analyze()
+            run(lambda: Path(path).read_text(encoding='utf-8-sig'), display)
+
+    def save_text():
+        text = box.get('1.0', 'end-1c')
+        path = choose('txt', True)
+        if path:
+            def write():
+                with open(path, 'x', encoding='utf8') as f:
+                    f.write(text)
+            run(write, lambda _: None)
+
+    def training():
+        path = choose('csv')
+        if path:
+            def ready(result):
+                model, report = result
+                register(model)
+                messagebox.showinfo('Обучение TF-IDF',
+                    f"Контрольных примеров — {report['n']}\n"
+                    f"Точность языка — {report['language_accuracy']:.2%}\n"
+                    f"Точность группы — {report['group_accuracy']:.2%}\n"
+                    "Для сохранения выберите «Модель → Сохранить TF-IDF».")
+            run(lambda: train_file(path), ready)
+
+    def save():
+        model = current()
+        if 'profiles' not in model:
+            messagebox.showinfo('LinguaNet', 'Сначала обучите или выберите TF-IDF')
+            return
+        path = choose('json', True)
+        if path:
+            run(lambda: save_profile(path, model), lambda _: messagebox.showinfo(
+                'LinguaNet', 'Модель сохранена'))
+
+    def load():
+        path = choose('json')
+        if path:
+            run(lambda: import_profile(path), register)
+
+    def batch():
+        source = choose('csv')
+        if source:
+            target = choose('csv', True)
+            if target:
+                model = current()
+                run(lambda: export_predictions(source, target, model),
+                    lambda n: messagebox.showinfo('LinguaNet', f'Обработано строк — {n}'))
+
+    def split():
+        from experiments import save_split
+        source = choose('csv')
+        if source:
+            folder = filedialog.askdirectory(parent=root, title='Папка для LinguaNet-split')
+            if folder:
+                run(lambda: save_split(source, folder),
+                    lambda n: messagebox.showinfo('LinguaNet', f'Обучение — {n[0]} • Контроль — {n[1]}'))
+
+    def compare():
+        from experiments import compare_files
+        source = choose('csv')
+        if not source:
+            return
+        target = choose('csv', True)
+        if target:
+            custom = current() if selector.get() == 'Моя TF-IDF' else None
+            def ready(rows):
+                lines = [f'{title} — {score:.2%}' for title, _, _, score, _ in rows]
+                messagebox.showinfo('Точность группы на выбранном CSV', chr(10).join(lines))
+            run(lambda: compare_files(source, target, custom), ready)
+
+    for name, entries in [('Файл', [('Открыть текст…', open_text), ('Сохранить текст…', save_text),
+                                     ('Обработать CSV…', batch)]),
+                          ('Модель', [('Обучить TF-IDF на CSV…', training),
+                                      ('Сохранить TF-IDF…', save), ('Загрузить TF-IDF…', load)]),
+                          ('Эксперимент', [('Разделить и сохранить выборки…', split),
+                                           ('Сравнить модели и сохранить CSV…', compare)])]:
+        section = tk.Menu(menu, tearoff=False)
+        menu.add_cascade(label=name, menu=section)
+        for title, fn in entries:
+            section.add_command(label=title, command=fn)
+
+

@@ -1,0 +1,220 @@
+# Тема ВКР — Разработка интеллектуальной системы определения языковой группы текста
+"""Демонстрационный классификатор по символьным n-граммам."""
+from collections import Counter
+from math import log, sqrt
+from unicodedata import normalize
+import argparse
+import gzip
+import csv
+import json
+from pathlib import Path
+from random import Random
+from unicodedata import category
+
+# Предварительная группировка. Примеры написаны для проверки прототипа.
+SAMPLES = {
+    "Английский": ("Германские", "The weather is good today and we are going to the park. This is a new book about our world. I like reading with my friends. Hello how are you?"),
+    "Немецкий": ("Германские", "Das Wetter ist heute schön und wir gehen in den Park. Das ist ein neues Buch über die Welt. Ich lese gern mit meinen Freunden. Guten Tag wie geht es dir?"),
+    "Испанский": ("Романские", "Hoy hace buen tiempo y vamos al parque. Este es un libro nuevo sobre el mundo. Me gusta leer con mis amigos. Hola cómo estás buenos días gracias por la ayuda."),
+    "Французский": ("Романские", "Il fait beau aujourd’hui et nous allons au parc. C’est un nouveau livre sur le monde. J’aime lire avec mes amis. Bonjour comment allez vous merci beaucoup pour votre aide."),
+    "Португальский": ("Романские", "Hoje o tempo está bom e vamos ao parque. Este é um livro novo sobre o mundo. Eu gosto de ler com meus amigos. Olá como você está muito obrigado pela atenção."),
+    "Индонезийский": ("Малайско-полинезийские", "Hari ini cuaca cerah dan kami pergi ke taman. Ini adalah buku baru tentang dunia. Saya suka membaca bersama teman saya. Selamat pagi apa kabar terima kasih banyak."),
+    "Русский": ("Славянские", "Сегодня хорошая погода и мы идём в парк. Это новая книга о мире. Я люблю читать с друзьями. Привет как дела спасибо большое."),
+    "Китайский": ("Синитские", "今天天气很好我们一起去公园。这是一本关于世界的新书。我喜欢和朋友一起读书。你好谢谢大家中文学习中国语言。"),
+    "Японский": ("Японские", "今日は天気がいいので公園に行きます。これは世界についての新しい本です。私は友達と本を読むのが好きです。こんにちは日本語ありがとう。"),
+    "Корейский": ("Корейские", "오늘은 날씨가 좋아서 공원에 갑니다. 이것은 세계에 관한 새 책입니다. 저는 친구들과 책을 읽는 것을 좋아합니다. 안녕하세요 감사합니다 한국어."),
+    "Хинди": ("Индоарийские", "आज मौसम अच्छा है और हम पार्क जा रहे हैं। यह दुनिया के बारे में एक नई किताब है। मुझे दोस्तों के साथ पढ़ना पसंद है। नमस्ते आप कैसे हैं।"),
+    "Арабский": ("Семитские", "الطقس جميل اليوم ونحن نذهب إلى الحديقة. هذا كتاب جديد عن العالم. أحب القراءة مع أصدقائي. مرحبا كيف حالك شكرا جزيلا اللغة العربية."),
+}
+
+
+def features(text):
+    # Пробелы фиксируют начало и конец слова. Комбинируемые знаки
+    # сохраняем вместе с буквами, чтобы не потерять огласовки.
+    letters = ''.join(c if c.isalpha() or category(c).startswith('M') else ' ' for c in normalize('NFC', text).casefold())
+    counts = Counter()
+    for word in letters.split():
+        padded = ' ' + word + ' '
+        for n in range(1, 5):
+            counts.update(padded[i:i+n] for i in range(len(padded)-n+1)
+                          if padded[i:i+n] != ' ')
+    return counts
+
+
+CODES = dict(zip("en de es fr pt id ru zh ja ko hi ar".split(), SAMPLES, strict=True))
+
+
+def vector(counts, weights):
+    v = {k: (1 + log(n)) * weights[k] for k, n in counts.items() if k in weights}
+    norm = sqrt(sum(x*x for x in v.values())) or 1
+    return {k: x / norm for k, x in v.items()}
+
+
+def train(rows, min_count=1):
+    docs = {}
+    for name, text in rows:
+        docs.setdefault(name, Counter()).update(features(text))
+    if len(docs) < 2:
+        raise ValueError('Нужно минимум два языка')
+    freq = Counter(key for doc in docs.values() for key, n in doc.items() if n >= min_count)
+    weights = {k: 1 + log(len(docs) / n) for k, n in freq.items()}
+    return dict(version=1, weights=weights,
+                profiles={name: vector(doc, weights) for name, doc in docs.items()})
+
+
+DEMO = train((name, sample) for name, (_, sample) in SAMPLES.items())
+
+
+def fit_bayes(rows):
+    counts = {}
+    for name, text in rows:
+        counts.setdefault(name, Counter()).update(features(text))
+    vocabulary = set().union(*(c.keys() for c in counts.values()))
+    totals = {name: log(sum(c.values()) + len(vocabulary)) for name, c in counts.items()}
+    return dict(version=1, counts=counts, totals=totals, algorithm='bayes')
+
+
+def predict_bayes(text, model):
+    counts, totals = model['counts'], model['totals']
+    if sum(c.isalpha() for c in text) < 3:
+        return None
+    query = [(k, n) for k, n in features(text).items() if any(k in c for c in counts.values())]
+    if not query:
+        return None
+    scores = {name: sum(n * (log(1 + c.get(k, 0)) - totals[name]) for k, n in query)
+              for name, c in counts.items()}
+    first, second = sorted(scores, key=scores.get, reverse=True)[:2]
+    if scores[first] - scores[second] < 1:
+        return None
+    return first, SAMPLES[first][0]
+
+
+def classify(text, model=DEMO):
+    if model.get('algorithm') == 'linear':
+        from linear import predict_both
+        return predict_both(text, model)[0]
+    if model.get('algorithm') == 'charcnn':
+        from charcnn import predict
+        return predict(text, model)
+    if model.get('algorithm') == 'bayes':
+        return predict_bayes(text, model)
+    if sum(c.isalpha() for c in text) < 3:
+        return None
+    query = vector(features(text), model['weights'])
+    scores = {name: sum(profile.get(k, 0) * x for k, x in query.items())
+              for name, profile in model['profiles'].items()}
+    first, second = sorted(scores, key=scores.get, reverse=True)[:2]
+    if scores[first] < 0.06 or scores[first] - scores[second] < 0.015:
+        return None
+    return first, SAMPLES[first][0]
+
+
+def split_data(path, seed=42):
+    groups, seen = {}, {}
+    with open(path, encoding='utf-8-sig', newline='') as stream:
+        reader = csv.DictReader(stream)
+        if not {'language', 'text'} <= set(reader.fieldnames or []):
+            raise ValueError('Нужны столбцы language,text')
+        for row in reader:
+            label = (row['language'] or '').strip()
+            name = CODES.get(label.lower(), label)
+            text = (row['text'] or '').strip()
+            if name not in SAMPLES or sum(c.isalpha() for c in text) < 3:
+                raise ValueError(f'Проверьте язык и текст в строке {reader.line_num}')
+            key = ''.join(c for c in normalize('NFC', text).casefold()
+                          if c.isalpha() or category(c).startswith('M'))
+            if key in seen:
+                if seen[key] != name:
+                    raise ValueError(f'Разные языки у одного текста в строке {reader.line_num}')
+                continue
+            seen[key] = name
+            groups.setdefault(name, []).append((name, text))
+    rng = Random(seed)
+    training, testing = [], []
+    for name, rows in groups.items():
+        if len(rows) < 2:
+            raise ValueError(f'{name} — нужно минимум два разных текста')
+        rng.shuffle(rows)
+        cut = max(1, round(len(rows) * 0.2))
+        testing.extend(rows[:cut])
+        training.extend(rows[cut:])
+    return training, testing
+
+
+def evaluate(model, rows, predict=classify):
+    languages = groups = unknown = 0
+    confusion = {}
+    for name, text in rows:
+        prediction = predict(text, model)
+        actual = prediction[0] if prediction else 'Не определён'
+        confusion.setdefault(name, Counter())[actual] += 1
+        if prediction is None:
+            unknown += 1
+        else:
+            languages += actual == name
+            groups += prediction[1] == SAMPLES[name][0]
+    return dict(n=len(rows), language_accuracy=languages / len(rows),
+                group_accuracy=groups / len(rows), unknown=unknown, confusion=confusion)
+
+
+MODEL_PATH = Path(__file__).resolve().parent / 'model1.json.gz'
+
+
+def load_model(path=None):
+    if path is None:
+        bayes = MODEL_PATH.with_name('model2.json.gz')
+        if bayes.exists():
+            return load_model(bayes)
+        if not MODEL_PATH.exists():
+            return DEMO
+        path = MODEL_PATH
+    path = Path(path)
+    if path.suffix == '.npz':
+        import numpy as np
+        with np.load(path, allow_pickle=False) as archive:
+            if 'direct' in archive:
+                from linear import load
+                return load(path)
+        from charcnn import load
+        return load(path)
+    with (gzip.open if path.suffix == '.gz' else open)(path, 'rt', encoding='utf8') as f:
+        model = json.load(f)
+    if not isinstance(model, dict) or model.get('version') != 1:
+        raise ValueError('Неизвестный формат модели')
+    return model
+
+
+def main():
+    import sys
+    if len(sys.argv) == 1:
+        from app import launch
+        launch()
+        return
+    parser = argparse.ArgumentParser(description='LinguaNet')
+    parser.add_argument('text', nargs='*')
+    parser.add_argument('--train', type=Path, metavar='CSV')
+    parser.add_argument('--model', type=Path)
+    args = parser.parse_args()
+    try:
+        if args.train:
+            path = args.model or Path('model.json')
+            if path.resolve() == args.train.resolve() or path.suffix.lower() != '.json':
+                parser.error('Для модели нужен отдельный файл JSON')
+            training, testing = split_data(args.train)
+            model = train(training)
+            report = evaluate(model, testing)
+            with path.open('x', encoding='utf8') as stream:
+                json.dump(model, stream, ensure_ascii=False)
+            print(json.dumps(report, ensure_ascii=False, indent=2))
+            return
+        model = load_model(args.model)
+        result = classify(' '.join(args.text) or input('Введите текст: '), model)
+        print(' · '.join(result) if result else 'Недостаточно данных для определения языка')
+    except (OSError, ValueError, csv.Error, KeyError, TypeError, AttributeError) as error:
+        parser.error(str(error))
+
+
+if __name__ == '__main__':
+    main()
+
+

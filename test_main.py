@@ -1,0 +1,66 @@
+import unittest
+from main import classify, SAMPLES
+
+
+class PrototypeTests(unittest.TestCase):
+    def test_examples(self):
+        for name, (group, sample) in SAMPLES.items():
+            with self.subTest(name=name):
+                self.assertEqual(classify(sample), (name, group))
+
+    def test_unseen(self):
+        for text, expected in [('Мы читаем интересные книги', 'Русский'),
+                               ('The children are playing in the garden', 'Английский'),
+                               ('Ich bin heute zu Hause', 'Немецкий')]:
+            with self.subTest(text=text):
+                self.assertEqual(classify(text)[0], expected)
+
+    def test_unknown(self):
+        for text in ['', '123!', 'а', 'Ελληνικά']:
+            self.assertIsNone(classify(text))
+
+
+class TrainingTests(unittest.TestCase):
+    def test_roundtrip(self):
+        import json
+        from pathlib import Path
+        from main import split_data, train, evaluate
+        data = Path(__file__).with_name('example.csv')
+        training, testing = split_data(data)
+        self.assertEqual((len(training), len(testing)), (8, 2))
+        self.assertEqual((training, testing), split_data(data))
+        self.assertFalse(set(training) & set(testing))
+        model = json.loads(json.dumps(train(training)))
+        self.assertEqual(evaluate(model, testing)['language_accuracy'], 1)
+        self.assertEqual(evaluate(model, [('Русский', '123')])['group_accuracy'], 0)
+
+    def test_duplicates(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from main import split_data
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / 'data.csv'
+            data = 'language,text\nen,Hello!\nen,hello\nen,Good day\n'
+            path.write_text(data, encoding='utf8')
+            self.assertEqual(sum(map(len, split_data(path))), 2)
+            path.write_text(data + 'ru,hello\n', encoding='utf8')
+            with self.assertRaises(ValueError):
+                split_data(path)
+
+
+class BayesTests(unittest.TestCase):
+    def test_roundtrip_and_rejection(self):
+        import json
+        from main import fit_bayes
+        model = fit_bayes((name, sample) for name, (_, sample) in SAMPLES.items())
+        saved = json.loads(json.dumps(model))
+        for name, (group, sample) in SAMPLES.items():
+            with self.subTest(name=name):
+                self.assertEqual(classify(sample, saved), (name, group))
+        self.assertIsNone(classify('123', saved))
+        self.assertIsNone(classify('ελληνικά', saved))
+
+    def test_ambiguity(self):
+        from main import fit_bayes
+        model = fit_bayes([('Английский', 'hello'), ('Немецкий', 'hello')])
+        self.assertIsNone(classify('hello', model))

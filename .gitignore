@@ -1,0 +1,14 @@
+.venv/
+.tools/
+.cache/
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+/model.json
+/data/*
+!/data/wili/
+/data/wili/*
+!/data/wili/train.csv
+!/data/wili/test.csv
+/dist/
+

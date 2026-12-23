@@ -1,0 +1,41 @@
+"""Build an offline model bundle with reproducible WiLI splits."""
+from pathlib import Path
+from zipfile import ZipFile, ZIP_DEFLATED
+from tempfile import TemporaryDirectory
+import subprocess
+import sys
+
+ROOT = Path(__file__).resolve().parent
+SOURCES = """plots.py experiments.py mixed_metrics.json app.py main.py desktop.py compare.py wili.py charcnn.py linear.py report.py
+test_workflow.py test_main.py test_cnn.py package.py requirements.txt README.md
+EVALUATION.md LinguaNet.ipynb example.csv Start.cmd metrics.json linear_metrics.json
+cnn_metrics.json bayes_metrics.json""".split()
+from experiments import FILES
+MODELS = list(FILES.values())
+SOURCES.extend(['data/wili/train.csv', 'data/wili/test.csv', 'DATA.md'])
+def build():
+    dest = ROOT / 'dist'
+    dest.mkdir(exist_ok=True)
+    with TemporaryDirectory(dir=dest) as folder:
+        temp = Path(folder)
+        archive = temp / 'LinguaNet.zip'
+        with ZipFile(archive, 'x', compression=ZIP_DEFLATED) as z:
+            for name in SOURCES + MODELS:
+                z.write(ROOT / name, 'LinguaNet/' + name)
+        with ZipFile(archive) as z:
+            if z.testzip():
+                raise ValueError('Повреждённый архив')
+            z.extractall(temp)
+        project = temp / 'LinguaNet'
+        subprocess.run([sys.executable, '-m', 'unittest'], cwd=project, check=True)
+        for path in MODELS:
+            cmd = [sys.executable, 'main.py', '--model', path, 'Сегодня утром над рекой поднялся туман']
+            output = subprocess.check_output(cmd, cwd=project, encoding='utf8',
+                                             env={**__import__('os').environ, 'PYTHONUTF8': '1'})
+            if 'Русский' not in output:
+                raise ValueError(path)
+        archive.replace(dest / archive.name)
+
+
+if __name__ == '__main__':
+    build()
