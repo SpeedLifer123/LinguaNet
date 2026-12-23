@@ -202,6 +202,8 @@ def main():
             path = args.model or Path('model.json')
             if path.resolve() == args.train.resolve() or path.suffix.lower() != '.json':
                 parser.error('Для модели нужен отдельный файл JSON')
+            if path.exists():
+                parser.error('Файл модели уже существует. Выберите другое имя.')
             training, testing = split_data(args.train)
             model = train(training)
             report = evaluate(model, testing)
