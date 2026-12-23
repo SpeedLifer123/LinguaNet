@@ -103,3 +103,10 @@ class UnsupportedFormatTests(unittest.TestCase):
                 path.write_text(text, encoding='utf8')
                 with self.assertRaises(ValueError):
                     load_model(path)
+
+class ProfileVocabularyTests(unittest.TestCase):
+    def test_profilevocabulary(self):
+        from main import validate_profile
+        bad = {'weights': {'a': 1}, 'profiles': {'Русский': {'b': 1}, 'Английский': {'a': 1}}}
+        with self.assertRaisesRegex(ValueError, 'словарю'):
+            validate_profile(bad)

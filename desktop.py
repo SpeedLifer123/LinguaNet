@@ -25,16 +25,8 @@ def save_profile(path, model):
 
 def import_profile(path):
     model = load_model(path)
-    profiles = model.get('profiles')
-    if not isinstance(profiles, dict) or len(profiles) < 2 or not set(profiles) <= SAMPLES.keys():
-        raise ValueError('Нужна модель TF-IDF с поддерживаемыми языками')
-    if model.get('algorithm') or not isinstance(model.get('weights'), dict):
-        raise ValueError('Некорректный формат весов')
-    from math import isfinite
-    for table in [model['weights'], *profiles.values()]:
-        if not isinstance(table, dict) or not table or not all(
-                type(v) in (float, int) and isfinite(v) and v >= 0 for v in table.values()):
-            raise ValueError('Некорректные веса модели')
+    if model.get('algorithm') is not None:
+        raise ValueError('Для импорта выберите профиль TF-IDF')
     return model
 
 

@@ -157,6 +157,22 @@ def evaluate(model, rows, predict=classify):
 MODEL_PATH = Path(__file__).resolve().parent / 'model1.json.gz'
 
 
+def validate_profile(model):
+    profiles = model.get('profiles')
+    if not isinstance(profiles, dict) or len(profiles) < 2 or not set(profiles) <= SAMPLES.keys():
+        raise ValueError('Нужна модель TF-IDF с поддерживаемыми языками')
+    if model.get('algorithm') or not isinstance(model.get('weights'), dict):
+        raise ValueError('Некорректный формат весов')
+    from math import isfinite
+    for table in [model['weights'], *profiles.values()]:
+        if not isinstance(table, dict) or not table or not all(
+                type(v) in (float, int) and 0 <= v <= 1e100 and isfinite(v) for v in table.values()):
+            raise ValueError('Некорректные веса модели')
+    for profile in profiles.values():
+        if not profile.keys() <= model['weights'].keys() or not any(profile.values()):
+            raise ValueError('Профиль не соответствует словарю признаков')
+
+
 def load_model(path=None):
     from zipfile import BadZipFile
     from zlib import error as CompressionError
@@ -188,6 +204,8 @@ def _read_model(path=None):
     if (not isinstance(model, dict) or type(model.get('version')) is not int
             or model['version'] != 1 or model.get('algorithm') not in (None, 'bayes', 'open')):
         raise ValueError('Неизвестный формат модели')
+    if model.get('algorithm') is None:
+        validate_profile(model)
     return model
 
 
