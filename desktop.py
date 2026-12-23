@@ -14,6 +14,7 @@ def train_file(path):
     training, testing = split_data(path)
     model = train(training)
     report = evaluate(model, testing)
+    report['training_n'] = len(training)
     return model, report
 
 
@@ -190,6 +191,8 @@ def install(root, selector, current, register, box, analyze):
                 model, report = result
                 register(model)
                 messagebox.showinfo('Обучение TF-IDF',
+                    f"Обучающих примеров — {report['training_n']}\n"
+                    f"Отказов на контроле — {report['unknown']}\n"
                     f"Контрольных примеров — {report['n']}\n"
                     f"Точность языка — {report['language_accuracy']:.2%}\n"
                     f"Точность группы — {report['group_accuracy']:.2%}\n"

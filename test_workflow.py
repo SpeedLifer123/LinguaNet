@@ -23,6 +23,7 @@ class WorkflowTests(unittest.TestCase):
         self.assertEqual(self.model, import_profile(path))
         with self.assertRaises(FileExistsError):
             save_profile(path, self.model)
+        self.assertEqual(self.report['training_n'], 8)
         self.assertEqual(self.report['n'], 2)
 
     def test_bad_profile(self):
