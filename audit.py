@@ -205,6 +205,7 @@ def audit(training, testing=None):
         control, test_info = inspect_csv(testing)
         result['test'] = test_info
         result['overlap'] = overlap(rows, control)
+        result['untested_languages'] = sorted(set(info['languages']) - set(test_info['languages']))
         result['unseen_languages'] = sorted(set(test_info['languages']) - set(info['languages']))
     return result
 

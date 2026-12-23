@@ -134,3 +134,12 @@ class UnicodeSpreadsheetTests(unittest.TestCase):
         source = folder / 'data.csv'
         source.write_text('language\ttext\nru\tТекст таблицы', encoding='utf-16')
         self.assertEqual(labelled(source), [('Русский', 'Текст таблицы')])
+
+class CoverageGapTests(unittest.TestCase):
+    def test_coveragegap(self):
+        folder = Path(self.enterContext(TemporaryDirectory()))
+        source = folder / 'data.csv'
+        source.write_text('language,text\nen,hello\nru,привет', encoding='utf8')
+        control = folder / 'control.csv'
+        control.write_text('language,text\nen,world', encoding='utf8')
+        self.assertEqual(audit(source, control)['untested_languages'], ['Русский'])
