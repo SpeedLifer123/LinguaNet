@@ -114,6 +114,14 @@ def install(root, selector, current, register, box, analyze):
     tasks = Queue()
     busy = False
 
+    def close_window():
+        if busy:
+            messagebox.showinfo('LinguaNet', 'Дождитесь окончания обработки перед закрытием.', parent=root)
+            return
+        root.destroy()
+
+    root.protocol('WM_DELETE_WINDOW', close_window)
+
     def set_busy(value):
         nonlocal busy
         busy = value
