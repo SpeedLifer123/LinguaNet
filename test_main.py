@@ -122,3 +122,10 @@ class BayesClassesTests(unittest.TestCase):
         from main import fit_bayes
         with self.assertRaises(ValueError):
             fit_bayes([('Русский', 'книга')])
+
+class StreamingEvaluationTests(unittest.TestCase):
+    def test_streamingevaluation(self):
+        from main import DEMO, evaluate
+        self.assertEqual(evaluate(DEMO, iter([('Русский', '123')]))['unknown'], 1)
+        with self.assertRaises(ValueError):
+            evaluate(DEMO, iter([]))

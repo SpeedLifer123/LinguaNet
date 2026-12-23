@@ -145,7 +145,9 @@ def split_data(path, seed=42):
 def evaluate(model, rows, predict=classify):
     languages = groups = unknown = 0
     confusion = {}
+    n = 0
     for name, text in rows:
+        n += 1
         prediction = predict(text, model)
         actual = prediction[0] if prediction else 'Не определён'
         confusion.setdefault(name, Counter())[actual] += 1
@@ -154,8 +156,10 @@ def evaluate(model, rows, predict=classify):
         else:
             languages += actual == name
             groups += prediction[1] == SAMPLES[name][0]
-    return dict(n=len(rows), language_accuracy=languages / len(rows),
-                group_accuracy=groups / len(rows), unknown=unknown, confusion=confusion)
+    if not n:
+        raise ValueError('Нет контрольных примеров')
+    return dict(n=n, language_accuracy=languages / n,
+                group_accuracy=groups / n, unknown=unknown, confusion=confusion)
 
 
 MODEL_PATH = Path(__file__).resolve().parent / 'model1.json.gz'
