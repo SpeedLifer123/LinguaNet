@@ -80,3 +80,14 @@ class WindowsProfileTests(unittest.TestCase):
             path = Path(td) / 'model.JSON'
             path.write_text(json.dumps(DEMO), encoding='utf-8-sig')
             self.assertEqual(load_model(path), DEMO)
+
+class TruncatedWeightsTests(unittest.TestCase):
+    def test_truncatedweights(self):
+        import tempfile
+        from pathlib import Path
+        from main import load_model
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / 'test.GZ'
+            path.write_bytes(bytes([31, 139, 8]))
+            with self.assertRaisesRegex(ValueError, 'повреждён'):
+                load_model(path)

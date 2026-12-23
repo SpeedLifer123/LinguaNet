@@ -158,6 +158,15 @@ MODEL_PATH = Path(__file__).resolve().parent / 'model1.json.gz'
 
 
 def load_model(path=None):
+    from zipfile import BadZipFile
+    from zlib import error as CompressionError
+    try:
+        return _read_model(path)
+    except (EOFError, BadZipFile, gzip.BadGzipFile, CompressionError) as error:
+        raise ValueError('Файл модели повреждён или загружен не полностью') from error
+
+
+def _read_model(path=None):
     if path is None:
         bayes = MODEL_PATH.with_name('model2.json.gz')
         if bayes.exists():
