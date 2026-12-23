@@ -168,3 +168,11 @@ class ShortOverlapTests(unittest.TestCase):
         control = folder / 'control.csv'
         control.write_text('language,text\nen,First line but different', encoding='utf8')
         self.assertEqual(audit(source, control)['overlap']['matching_starts'], {'10': 1, '30': 0})
+
+class BatchRejectionsTests(unittest.TestCase):
+    def test_batchrejections(self):
+        folder = Path(self.enterContext(TemporaryDirectory()))
+        source = folder / 'data.csv'
+        source.write_text('text\n123\nМы читаем книги', encoding='utf8')
+        counts = export_predictions(source, folder / 'out.csv', DEMO, with_counts=True)
+        self.assertEqual(counts, (2, 1))

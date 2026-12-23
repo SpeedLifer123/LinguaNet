@@ -220,8 +220,12 @@ def install(root, selector, current, register, box, analyze):
             target = choose('csv', True, 'Сохранить прогнозы в новый CSV')
             if target:
                 model = current()
-                run(lambda: export_predictions(source, target, model),
-                    lambda n: messagebox.showinfo('LinguaNet', f'Обработано строк — {n}'))
+                def ready(counts):
+                    total, rejected = counts
+                    messagebox.showinfo('Обработка CSV',
+                                        f'Всего записей — {total}\nОпределено — {total - rejected}\n'
+                                        f'Отказов — {rejected}', parent=root)
+                run(lambda: export_predictions(source, target, model, with_counts=True), ready)
 
     def split():
         from experiments import save_split
