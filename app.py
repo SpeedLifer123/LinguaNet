@@ -54,8 +54,11 @@ def build(root, model):
                             font=('Segoe UI', 11))
     selector.current(0)
     selector.pack(side='right', padx=12)
-    label(body, 'Введите текст для определения языковой группы', 13, bold=True).pack(
-        anchor='w', pady=(22, 10))
+    prompt = tk.Frame(body, bg=bg)
+    prompt.pack(fill='x', pady=(22, 10))
+    label(prompt, 'Введите текст для определения языковой группы', 13, bold=True).pack(side='left')
+    length = label(prompt, 'Знаков — 0', 10)
+    length.pack(side='right')
     box = tk.Text(body, height=5, wrap='word', font=('Segoe UI', 13), fg=ink,
                   padx=14, pady=12, relief='flat', undo=True, highlightthickness=1,
                   highlightbackground='#ccd6e5', highlightcolor=accent)
@@ -109,6 +112,7 @@ def build(root, model):
             return
         box.edit_modified(False)
         content = box.get('1.0', 'end-1c').strip()
+        length.config(text=f'Знаков — {len(content)}')
         if content != last_input:
             group.config(text='—')
             language.config(text='Нажмите «Определить» для нового текста' if content else 'Введите текст')
