@@ -1,0 +1,186 @@
+"""Проверка разметки CSV и пересечений двух выборок без экспорта текстов."""
+import argparse
+import csv
+import json
+from collections import Counter, defaultdict
+from dataclasses import dataclass
+from functools import lru_cache
+from pathlib import Path
+from statistics import median
+from unicodedata import category, normalize
+
+
+ISSUES = {'columns': 'неверное число столбцов', 'language': 'неизвестная метка языка',
+          'empty': 'пустой текст', 'short': 'меньше трёх букв',
+          'duplicate': 'повтор', 'conflict': 'противоречивые метки'}
+
+
+def canonical(text):
+    """Как при подготовке WiLI, убираем цифры, разделители и пунктуацию."""
+    return ''.join(c for c in normalize('NFC', text).casefold()
+                   if c.isalpha() or category(c).startswith('M'))
+
+
+@dataclass(frozen=True)
+class Record:
+    number: int
+    name: str
+    key: str
+    text: str
+
+
+def check_header(fields):
+    if not fields or not {'language', 'text'} <= set(fields):
+        raise ValueError('Нужны столбцы language и text с разделителем-запятой')
+    if len(set(fields)) != len(fields):
+        raise ValueError('В заголовке повторяется название столбца')
+
+
+def read_records(path):
+    from main import SAMPLES, CODES
+    with open(path, encoding='utf-8-sig', newline='') as stream:
+        reader = csv.DictReader(stream, strict=True)
+        check_header(reader.fieldnames)
+        for number, row in enumerate(reader, 1):
+            raw = (row['language'] or '').strip()
+            name = CODES.get(raw.lower(), raw)
+            text = (row['text'] or '').strip()
+            reason = None
+            if None in row or None in row.values():
+                reason = 'columns'
+            elif name not in SAMPLES:
+                reason = 'language'
+            elif not text:
+                reason = 'empty'
+            elif sum(c.isalpha() for c in text) < 3:
+                reason = 'short'
+            yield Record(number, name, canonical(text), text), reason
+
+
+def inspect_csv(path):
+    unique = {}
+    counts = Counter()
+    lengths = defaultdict(list)
+    problems = []
+    total = 0
+    for row, reason in read_records(path):
+        total += 1
+        if reason:
+            problems.append(dict(row=row.number, reason=reason))
+            continue
+        first = unique.get(row.key)
+        if first:
+            reason = 'duplicate' if first.name == row.name else 'conflict'
+            problems.append(dict(row=row.number, reason=reason, first=first.number))
+            continue
+        unique[row.key] = row
+        counts[row.name] += 1
+        lengths[row.name].append(len(row.text))
+    invalid = Counter(item['reason'] for item in problems)
+    eligible = (len(counts) >= 2 and min(counts.values()) >= 2
+                and all(k == 'duplicate' for k in invalid))
+    return list(unique.values()), dict(
+        total=total, unique=len(unique), languages=dict(counts),
+        median_chars={k: median(v) for k, v in lengths.items()},
+        issues=dict(invalid), records=problems, can_split=eligible)
+
+
+def grams(key):
+    return {key[i:i+5] for i in range(len(key)-4)}
+
+
+def prefix(tokens):
+    # Если сходство Жаккара ≥ 0,85, общих элементов как минимум
+    # ceil(0,85 * |A|). Поэтому первые |A| - ceil(0,85 * |A|) + 1
+    # элементов отсортированных множеств обязательно пересекаются.
+    return sorted(tokens)[:len(tokens) - (85*len(tokens)+99)//100 + 1]
+
+
+def near_pairs(train, test):
+    index = defaultdict(list)
+    sizes = {}
+    # Храним только префиксы. Полные множества строятся для кандидатов.
+    for i, record in enumerate(train):
+        if len(record.key) < 30:
+            continue
+        tokens = grams(record.key)
+        sizes[i] = len(tokens)
+        for token in prefix(tokens):
+            index[token].append(i)
+
+    @lru_cache(maxsize=256)
+    def cached(i):
+        return grams(train[i].key)
+
+    for row in test:
+        if len(row.key) < 30:
+            continue
+        tokens = grams(row.key)
+        candidates = {i for token in prefix(tokens) for i in index.get(token, ())}
+        for i in sorted(candidates):
+            small, large = sorted((sizes[i], len(tokens)))
+            if 100*small < 85*large or train[i].key == row.key:
+                continue
+            overlap = len(tokens.intersection(cached(i)))
+            union = small + large - overlap
+            if 100*overlap >= 85*union:
+                yield dict(train=train[i].number, test=row.number,
+                           same_label=train[i].name == row.name,
+                           similarity=round(overlap/union, 6))
+
+
+def overlap(train, test):
+    by_key = {r.key: r for r in train}
+    exact = []
+    for row in test:
+        match = by_key.get(row.key)
+        if match:
+            exact.append(dict(train=match.number, test=row.number,
+                              same_label=match.name == row.name))
+    # Одинаковые начала абзацев не означают, что абзацы целиком совпадают.
+    starts = {}
+    for length in (10, 30):
+        known = {canonical(r.text[:length]) for r in train}
+        known.discard('')
+        starts[str(length)] = sum(canonical(r.text[:length]) in known for r in test)
+    similar = list(near_pairs(train, test))
+    excluded = {item['test'] for item in exact + similar}
+    return dict(exact=exact, near=similar, matching_starts=starts,
+                affected_test_rows=sorted(excluded))
+
+
+def audit(training, testing=None):
+    rows, info = inspect_csv(training)
+    result = {'train': info}
+    if testing is not None:
+        control, test_info = inspect_csv(testing)
+        result['test'] = test_info
+        result['overlap'] = overlap(rows, control)
+        result['unseen_languages'] = sorted(set(test_info['languages']) - set(info['languages']))
+    return result
+
+
+def export(training, testing, target):
+    if Path(target).exists():
+        raise FileExistsError(target)
+    result = audit(training, testing)
+    with open(target, 'x', encoding='utf8') as stream:
+        json.dump(result, stream, ensure_ascii=False, indent=2)
+    return result
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('train', type=Path)
+    parser.add_argument('test', type=Path, nargs='?')
+    parser.add_argument('--out', type=Path, required=True)
+    args = parser.parse_args()
+    try:
+        summary = export(args.train, args.test, args.out)
+        for part in ('train', 'test'):
+            if part in summary:
+                print(part, summary[part]['unique'], summary[part]['issues'])
+        if 'overlap' in summary:
+            print('Пересечений по записям контроля', len(summary['overlap']['affected_test_rows']))
+    except (ValueError, OSError, csv.Error) as exc:
+        parser.error(str(exc))

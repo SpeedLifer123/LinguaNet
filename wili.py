@@ -6,7 +6,7 @@ import hashlib
 from pathlib import Path
 from zipfile import ZipFile
 from collections import Counter
-from unicodedata import normalize, category
+from audit import canonical
 from main import CODES, train, evaluate
 
 LABELS = dict(zip("eng deu spa fra por ind rus zho jpn kor hin ara".split(),
@@ -21,8 +21,7 @@ def select(archive, split, seen):
             if not code:
                 continue
             text = raw.decode().strip()
-            key = ''.join(c for c in normalize('NFC', text).casefold()
-                          if c.isalpha() or category(c).startswith('M'))
+            key = canonical(text)
             if key in seen or sum(c.isalpha() for c in key) < 3:
                 continue
             seen.add(key)

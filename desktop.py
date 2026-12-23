@@ -223,13 +223,54 @@ def install(root, selector, current, register, box, analyze):
         ttk.Button(panel, text='Выбрать данные и сохранить ошибки…',
                    command=start).pack(anchor='e', pady=(16, 0))
 
+    def audit_files():
+        from audit import export, ISSUES
+        source = filedialog.askopenfilename(parent=root, title='Обучающие данные',
+                                            filetypes=[('CSV', '*.csv')])
+        if not source:
+            return
+        control = None
+        if messagebox.askyesno('Проверка данных', 'Сравнить с отдельной контрольной выборкой?',
+                               parent=root):
+            control = filedialog.askopenfilename(parent=root, title='Контрольные данные',
+                                                 filetypes=[('CSV', '*.csv')])
+            if not control:
+                return
+        target = choose('json', True)
+        if not target:
+            return
+
+        def ready(report):
+            lines = []
+            for part, title in [('train', 'Обучение'), ('test', 'Контроль')]:
+                if part not in report:
+                    continue
+                section = report[part]
+                lines.append(f"{title} — {section['unique']} уникальных из {section['total']}")
+                for code, count in section['issues'].items():
+                    lines.append(f'{ISSUES[code]} — {count}')
+            if not report['train']['can_split']:
+                lines.append('Для обучения через меню нужны минимум два языка,')
+                lines.append('по два разных текста на язык и корректная разметка.')
+            if 'overlap' in report:
+                cross = report['overlap']
+                lines.append(f"Точные совпадения — {len(cross['exact'])}")
+                lines.append(f"Похожие пары — {len(cross['near'])}")
+                lines.append(f"Затронуто контрольных записей — {len(cross['affected_test_rows'])}")
+                if report['unseen_languages']:
+                    lines.append('Нет в обучении — ' + ', '.join(report['unseen_languages']))
+            lines.append('Номера записей сохранены в JSON.')
+            messagebox.showinfo('Проверка данных', chr(10).join(lines), parent=root)
+        run(lambda: export(source, control, target), ready)
+
     for name, entries in [('Файл', [('Открыть текст…', open_text), ('Сохранить текст…', save_text),
                                      ('Обработать CSV…', batch)]),
                           ('Модель', [('Обучить TF-IDF на CSV…', training),
                                       ('Сохранить TF-IDF…', save), ('Загрузить TF-IDF…', load)]),
                           ('Эксперимент', [('Разделить и сохранить выборки…', split),
                                            ('Сравнить модели и сохранить CSV…', compare),
-                                           ('Разбор ошибок…', inspect_errors)])]:
+                                           ('Разбор ошибок…', inspect_errors),
+                                           ('Проверить данные…', audit_files)])]:
         section = tk.Menu(menu, tearoff=False)
         menu.add_cascade(label=name, menu=section)
         for title, fn in entries:

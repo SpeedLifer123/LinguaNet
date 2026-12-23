@@ -1,0 +1,315 @@
+{
+  "train": {
+    "total": 5979,
+    "unique": 5979,
+    "languages": {
+      "Японский": 500,
+      "Индонезийский": 490,
+      "Португальский": 500,
+      "Французский": 496,
+      "Китайский": 500,
+      "Корейский": 500,
+      "Хинди": 496,
+      "Испанский": 498,
+      "Русский": 499,
+      "Английский": 500,
+      "Арабский": 500,
+      "Немецкий": 500
+    },
+    "median_chars": {
+      "Японский": 204.0,
+      "Индонезийский": 323.5,
+      "Португальский": 330.5,
+      "Французский": 330.5,
+      "Китайский": 217.0,
+      "Корейский": 244.5,
+      "Хинди": 393.0,
+      "Испанский": 321.0,
+      "Русский": 320,
+      "Английский": 361.5,
+      "Арабский": 340.5,
+      "Немецкий": 325.0
+    },
+    "issues": {},
+    "records": [],
+    "can_split": true
+  },
+  "test": {
+    "total": 5964,
+    "unique": 5964,
+    "languages": {
+      "Арабский": 498,
+      "Корейский": 500,
+      "Индонезийский": 484,
+      "Японский": 500,
+      "Китайский": 500,
+      "Русский": 500,
+      "Испанский": 498,
+      "Французский": 494,
+      "Английский": 500,
+      "Хинди": 493,
+      "Португальский": 497,
+      "Немецкий": 500
+    },
+    "median_chars": {
+      "Арабский": 347.0,
+      "Корейский": 252.5,
+      "Индонезийский": 341.0,
+      "Японский": 205.0,
+      "Китайский": 210.5,
+      "Русский": 312.0,
+      "Испанский": 335.5,
+      "Французский": 335.5,
+      "Английский": 345.0,
+      "Хинди": 380,
+      "Португальский": 309,
+      "Немецкий": 326.5
+    },
+    "issues": {},
+    "records": [],
+    "can_split": true
+  },
+  "overlap": {
+    "exact": [],
+    "near": [
+      {
+        "train": 414,
+        "test": 521,
+        "same_label": true,
+        "similarity": 0.986577
+      },
+      {
+        "train": 1198,
+        "test": 521,
+        "same_label": true,
+        "similarity": 0.872611
+      },
+      {
+        "train": 2840,
+        "test": 521,
+        "same_label": true,
+        "similarity": 0.973333
+      },
+      {
+        "train": 3144,
+        "test": 521,
+        "same_label": true,
+        "similarity": 0.973333
+      },
+      {
+        "train": 4263,
+        "test": 521,
+        "same_label": true,
+        "similarity": 0.973333
+      },
+      {
+        "train": 2017,
+        "test": 569,
+        "same_label": true,
+        "similarity": 0.857143
+      },
+      {
+        "train": 4301,
+        "test": 586,
+        "same_label": true,
+        "similarity": 0.900662
+      },
+      {
+        "train": 2981,
+        "test": 680,
+        "same_label": true,
+        "similarity": 0.856354
+      },
+      {
+        "train": 4775,
+        "test": 1177,
+        "same_label": true,
+        "similarity": 0.859589
+      },
+      {
+        "train": 590,
+        "test": 1351,
+        "same_label": true,
+        "similarity": 0.990566
+      },
+      {
+        "train": 94,
+        "test": 1494,
+        "same_label": true,
+        "similarity": 0.93865
+      },
+      {
+        "train": 2981,
+        "test": 1793,
+        "same_label": true,
+        "similarity": 0.870787
+      },
+      {
+        "train": 366,
+        "test": 1906,
+        "same_label": true,
+        "similarity": 0.900474
+      },
+      {
+        "train": 2724,
+        "test": 1906,
+        "same_label": true,
+        "similarity": 0.965174
+      },
+      {
+        "train": 414,
+        "test": 2421,
+        "same_label": true,
+        "similarity": 0.872611
+      },
+      {
+        "train": 1198,
+        "test": 2421,
+        "same_label": true,
+        "similarity": 0.883871
+      },
+      {
+        "train": 2840,
+        "test": 2421,
+        "same_label": true,
+        "similarity": 0.872611
+      },
+      {
+        "train": 3144,
+        "test": 2421,
+        "same_label": true,
+        "similarity": 0.872611
+      },
+      {
+        "train": 4263,
+        "test": 2421,
+        "same_label": true,
+        "similarity": 0.872611
+      },
+      {
+        "train": 414,
+        "test": 2617,
+        "same_label": true,
+        "similarity": 0.872611
+      },
+      {
+        "train": 1198,
+        "test": 2617,
+        "same_label": true,
+        "similarity": 0.972973
+      },
+      {
+        "train": 2840,
+        "test": 2617,
+        "same_label": true,
+        "similarity": 0.872611
+      },
+      {
+        "train": 3144,
+        "test": 2617,
+        "same_label": true,
+        "similarity": 0.872611
+      },
+      {
+        "train": 4263,
+        "test": 2617,
+        "same_label": true,
+        "similarity": 0.872611
+      },
+      {
+        "train": 414,
+        "test": 3183,
+        "same_label": true,
+        "similarity": 0.979866
+      },
+      {
+        "train": 1198,
+        "test": 3183,
+        "same_label": true,
+        "similarity": 0.878205
+      },
+      {
+        "train": 2840,
+        "test": 3183,
+        "same_label": true,
+        "similarity": 0.979866
+      },
+      {
+        "train": 3144,
+        "test": 3183,
+        "same_label": true,
+        "similarity": 0.979866
+      },
+      {
+        "train": 4263,
+        "test": 3183,
+        "same_label": true,
+        "similarity": 0.979866
+      },
+      {
+        "train": 5302,
+        "test": 3226,
+        "same_label": true,
+        "similarity": 0.853933
+      },
+      {
+        "train": 5199,
+        "test": 4085,
+        "same_label": true,
+        "similarity": 0.85567
+      },
+      {
+        "train": 414,
+        "test": 4181,
+        "same_label": true,
+        "similarity": 0.872611
+      },
+      {
+        "train": 1198,
+        "test": 4181,
+        "same_label": true,
+        "similarity": 0.972973
+      },
+      {
+        "train": 2840,
+        "test": 4181,
+        "same_label": true,
+        "similarity": 0.872611
+      },
+      {
+        "train": 3144,
+        "test": 4181,
+        "same_label": true,
+        "similarity": 0.872611
+      },
+      {
+        "train": 4263,
+        "test": 4181,
+        "same_label": true,
+        "similarity": 0.872611
+      }
+    ],
+    "matching_starts": {
+      "10": 1018,
+      "30": 57
+    },
+    "affected_test_rows": [
+      521,
+      569,
+      586,
+      680,
+      1177,
+      1351,
+      1494,
+      1793,
+      1906,
+      2421,
+      2617,
+      3183,
+      3226,
+      4085,
+      4181
+    ]
+  },
+  "unseen_languages": []
+}

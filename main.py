@@ -110,25 +110,19 @@ def classify(text, model=DEMO):
 
 
 def split_data(path, seed=42):
+    from audit import read_records, ISSUES
     groups, seen = {}, {}
-    with open(path, encoding='utf-8-sig', newline='') as stream:
-        reader = csv.DictReader(stream)
-        if not {'language', 'text'} <= set(reader.fieldnames or []):
-            raise ValueError('Нужны столбцы language,text')
-        for row in reader:
-            label = (row['language'] or '').strip()
-            name = CODES.get(label.lower(), label)
-            text = (row['text'] or '').strip()
-            if name not in SAMPLES or sum(c.isalpha() for c in text) < 3:
-                raise ValueError(f'Проверьте язык и текст в строке {reader.line_num}')
-            key = ''.join(c for c in normalize('NFC', text).casefold()
-                          if c.isalpha() or category(c).startswith('M'))
-            if key in seen:
-                if seen[key] != name:
-                    raise ValueError(f'Разные языки у одного текста в строке {reader.line_num}')
-                continue
-            seen[key] = name
-            groups.setdefault(name, []).append((name, text))
+    for row, issue in read_records(path):
+        if issue:
+            raise ValueError(f'Запись {row.number} — {ISSUES[issue]}')
+        if row.key in seen:
+            if seen[row.key] != row.name:
+                raise ValueError(f'Разные языки у одного текста в записи {row.number}')
+            continue
+        seen[row.key] = row.name
+        groups.setdefault(row.name, []).append((row.name, row.text))
+    if not groups:
+        raise ValueError('В файле нет данных для обучения')
     rng = Random(seed)
     training, testing = [], []
     for name, rows in groups.items():
