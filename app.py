@@ -157,6 +157,12 @@ def build(root, model):
                   font=('Segoe UI', 11, 'bold'), padx=18, pady=7, cursor='hand2').pack(side='left')
     label(actions, 'Ctrl + Enter', 10).pack(side='right')
     selector.bind('<<ComboboxSelected>>', select_model)
+    def select_all(event):
+        box.tag_add('sel', '1.0', 'end-1c')
+        box.mark_set('insert', 'end-1c')
+        return 'break'
+
+    box.bind('<Control-a>', select_all)
     box.bind('<Control-Return>', analyze)
     box.focus_set()
     import desktop
