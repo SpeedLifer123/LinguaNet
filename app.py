@@ -59,10 +59,15 @@ def build(root, model):
     label(prompt, 'Введите текст для определения языковой группы', 13, bold=True).pack(side='left')
     length = label(prompt, 'Знаков — 0', 10)
     length.pack(side='right')
-    box = tk.Text(body, height=5, wrap='word', font=('Segoe UI', 13), fg=ink,
+    editor = tk.Frame(body, bg=bg)
+    editor.pack(fill='both', expand=True)
+    box = tk.Text(editor, height=5, wrap='word', font=('Segoe UI', 13), fg=ink,
                   padx=14, pady=12, relief='flat', undo=True, highlightthickness=1,
                   highlightbackground='#ccd6e5', highlightcolor=accent)
-    box.pack(fill='both', expand=True)
+    scroll = ttk.Scrollbar(editor, command=box.yview)
+    scroll.pack(side='right', fill='y')
+    box.configure(yscrollcommand=scroll.set)
+    box.pack(side='left', fill='both', expand=True)
     actions = tk.Frame(body, bg=bg)
     actions.pack(fill='x', pady=16)
     panel = tk.Frame(body, bg='#e2eafa', padx=16, pady=12)
