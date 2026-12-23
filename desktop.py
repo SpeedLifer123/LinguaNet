@@ -157,6 +157,9 @@ def install(root, selector, current, register, box, analyze):
             def display(text):
                 box.delete('1.0', 'end')
                 box.insert('1.0', text)
+                box.edit_reset()
+                box.mark_set('insert', '1.0')
+                box.see('1.0')
                 analyze()
             run(lambda: Path(path).read_text(encoding='utf-8-sig'), display)
 
