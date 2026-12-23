@@ -39,21 +39,42 @@ def import_profile(path):
 
 
 def export_predictions(source, target, model):
-    with open(source, encoding='utf-8-sig', newline='') as stream:
-        reader = csv.DictReader(stream)
-        if 'text' not in (reader.fieldnames or []):
-            raise ValueError('В CSV нужен столбец text')
-        results = []
-        for number, row in enumerate(reader, 1):
-            result = classify(row.get('text') or '', model)
-            results.append((number, *(result or ('Не определён', 'Не определена'))))
-    if not results:
-        raise ValueError('В файле нет текстов')
-    with open(target, 'x', encoding='utf-8-sig', newline='') as stream:
-        writer = csv.writer(stream)
+    from audit import csv_rows
+    from tempfile import SpooledTemporaryFile
+    from shutil import copyfileobj
+    if Path(target).exists():
+        raise FileExistsError(target)
+    # Буфер содержит только прогнозы. Большие выгрузки переходят на диск.
+    # Создаём результат лишь после проверки последней записи входного CSV.
+    with SpooledTemporaryFile(max_size=1024 * 1024, mode='w+', encoding='utf8', newline='') as temp:
+        writer = csv.writer(temp)
         writer.writerow(('row', 'language', 'group'))
-        writer.writerows(results)
-    return len(results)
+        number = 0
+        for number, row, malformed in csv_rows(source, labelled=False):
+            if malformed:
+                raise ValueError(f'Запись {number} — неверное число столбцов')
+            result = classify(row['text'], model)
+            writer.writerow((number, *(result or ('Не определён', 'Не определена'))))
+        if not number:
+            raise ValueError('В файле нет текстов')
+        temp.seek(0)
+        with open(target, 'x', encoding='utf-8-sig', newline='') as stream:
+            copyfileobj(temp, stream)
+    return number
+
+
+def error_message(error):
+    if isinstance(error, FileExistsError):
+        return 'Файл или папка уже существует. Выберите новое имя.'
+    if isinstance(error, UnicodeDecodeError):
+        return 'Не удалось прочитать файл. Сохраните его в кодировке UTF-8.'
+    if isinstance(error, json.JSONDecodeError):
+        return f'Некорректный JSON. Строка {error.lineno}, столбец {error.colno}.'
+    if isinstance(error, PermissionError):
+        return 'Нет доступа к файлу. Закройте его в других программах или выберите другую папку.'
+    if isinstance(error, FileNotFoundError):
+        return 'Файл или папка не найдены. Проверьте выбранный путь.'
+    return str(error)
 
 
 def install(root, selector, current, register, box, analyze):
@@ -71,7 +92,7 @@ def install(root, selector, current, register, box, analyze):
         root.title('LinguaNet')
         done, result = tasks.get()
         if done is None:
-            detail = 'Выберите новое имя файла' if isinstance(result, FileExistsError) else str(result)
+            detail = error_message(result)
             messagebox.showerror('LinguaNet', detail, parent=root)
         else:
             done(result)
@@ -91,9 +112,10 @@ def install(root, selector, current, register, box, analyze):
         Thread(target=worker, daemon=True).start()
         root.after(100, poll)
 
-    def choose(ext, save=False):
+    def choose(ext, save=False, title=None):
         dialog = filedialog.asksaveasfilename if save else filedialog.askopenfilename
-        return dialog(parent=root, defaultextension='.' + ext,
+        return dialog(parent=root, title=title or ('Сохранить новый файл' if save else 'Открыть файл'),
+                      defaultextension='.' + ext,
                       filetypes=[(ext.upper(), '*.' + ext)])
 
     def open_text():
@@ -143,9 +165,9 @@ def install(root, selector, current, register, box, analyze):
             run(lambda: import_profile(path), register)
 
     def batch():
-        source = choose('csv')
+        source = choose('csv', title='Тексты для анализа — CSV со столбцом text')
         if source:
-            target = choose('csv', True)
+            target = choose('csv', True, 'Сохранить прогнозы в новый CSV')
             if target:
                 model = current()
                 run(lambda: export_predictions(source, target, model),

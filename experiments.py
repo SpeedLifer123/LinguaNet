@@ -1,7 +1,7 @@
 """Подготовка выборок и сравнительная оценка без изменения весов."""
 import csv
 from pathlib import Path
-from main import CODES, SAMPLES, MODEL_PATH, split_data, load_model, evaluate
+from main import MODEL_PATH, split_data, load_model, evaluate
 
 FILES = {'TF-IDF': 'model1.json.gz', 'Байес': 'model2.json.gz',
          'Char-CNN': 'model3.npz', 'Регрессия': 'model4.npz',
@@ -26,17 +26,12 @@ def save_split(source, folder):
 def labelled(path):
     # Контрольный набор читается целиком. Повторно его не делим.
     rows = []
-    with open(path, encoding='utf-8-sig', newline='') as stream:
-        reader = csv.DictReader(stream)
-        if not {'language', 'text'} <= set(reader.fieldnames or []):
-            raise ValueError('Нужны столбцы language и text')
-        for row in reader:
-            name = (row['language'] or '').strip()
-            name = CODES.get(name.lower(), name)
-            text = (row['text'] or '').strip()
-            if name not in SAMPLES or not text:
-                raise ValueError(f'Некорректная запись в строке {reader.line_num}')
-            rows.append((name, text))
+    from audit import read_records, ISSUES
+    for row, issue in read_records(path):
+        # Короткие запросы оставляем в контроле для оценки отказов.
+        if issue and issue != 'short':
+            raise ValueError(f'Запись {row.number} — {ISSUES[issue]}')
+        rows.append((row.name, row.text))
     if not rows:
         raise ValueError('Нет контрольных примеров')
     return rows

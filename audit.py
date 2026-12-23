@@ -29,32 +29,65 @@ class Record:
     text: str
 
 
-def check_header(fields):
-    if not fields or not {'language', 'text'} <= set(fields):
-        raise ValueError('Нужны столбцы language и text с разделителем-запятой')
+def detect_header(line, labelled):
+    # Разделитель определяется по именам полей, а не по знакам внутри текстов.
+    required = {'language', 'text'} if labelled else {'text'}
+    candidates = []
+    for delimiter in (',', ';', '\t'):
+        try:
+            fields = next(csv.reader([line], delimiter=delimiter, strict=True))
+        except csv.Error:
+            continue
+        fields = [name.strip().lower() for name in fields]
+        if required.issubset(fields):
+            candidates.append((delimiter, fields))
+    if not candidates:
+        names = 'language и text' if labelled else 'text'
+        raise ValueError(f'Проверьте заголовок CSV. Обязательные поля — {names}')
+    delimiter, fields = candidates[0]
+    # Для единственного столбца text все три варианта дают один результат.
+    if any(other != fields for _, other in candidates):
+        raise ValueError('В заголовке CSV смешаны разделители')
     if len(set(fields)) != len(fields):
         raise ValueError('В заголовке повторяется название столбца')
+    if not all(fields):
+        raise ValueError('В заголовке есть столбец без названия')
+    return delimiter, fields
+
+
+def csv_rows(path, *, labelled=True):
+    """Номер записи не зависит от переводов строки внутри поля в кавычках."""
+    number = 0
+    try:
+        with open(path, encoding='utf-8-sig', newline='') as stream:
+            delimiter, fields = detect_header(stream.readline(), labelled)
+            reader = csv.DictReader(stream, fieldnames=fields, delimiter=delimiter, strict=True)
+            for number, row in enumerate(reader, 1):
+                malformed = None in row or None in row.values()
+                yield number, row, malformed
+    except UnicodeDecodeError as error:
+        raise ValueError('Сохраните CSV в кодировке UTF-8') from error
+    except csv.Error as error:
+        detail = 'слишком длинное поле' if 'field larger' in str(error) else 'проверьте кавычки'
+        raise ValueError(f'Запись {number + 1} — {detail}') from error
 
 
 def read_records(path):
     from main import SAMPLES, CODES
-    with open(path, encoding='utf-8-sig', newline='') as stream:
-        reader = csv.DictReader(stream, strict=True)
-        check_header(reader.fieldnames)
-        for number, row in enumerate(reader, 1):
-            raw = (row['language'] or '').strip()
-            name = CODES.get(raw.lower(), raw)
-            text = (row['text'] or '').strip()
-            reason = None
-            if None in row or None in row.values():
-                reason = 'columns'
-            elif name not in SAMPLES:
-                reason = 'language'
-            elif not text:
-                reason = 'empty'
-            elif sum(c.isalpha() for c in text) < 3:
-                reason = 'short'
-            yield Record(number, name, canonical(text), text), reason
+    for number, row, malformed in csv_rows(path):
+        raw = (row['language'] or '').strip()
+        name = CODES.get(raw.lower(), raw)
+        text = (row['text'] or '').strip()
+        reason = None
+        if malformed:
+            reason = 'columns'
+        elif name not in SAMPLES:
+            reason = 'language'
+        elif not text:
+            reason = 'empty'
+        elif sum(c.isalpha() for c in text) < 3:
+            reason = 'short'
+        yield Record(number, name, canonical(text), text), reason
 
 
 def inspect_csv(path):

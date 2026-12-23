@@ -1,0 +1,96 @@
+"""Общий контракт CSV для обучения, контроля и пакетных прогнозов."""
+import csv
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import unittest
+
+from audit import audit
+from desktop import error_message, export_predictions, train_file
+from experiments import labelled, compare_files
+from main import DEMO, split_data
+
+
+class CsvInputTests(unittest.TestCase):
+    def setUp(self):
+        folder = Path(self.enterContext(TemporaryDirectory()))
+        self.source = folder / 'source.csv'
+        self.target = folder / 'result.csv'
+
+    def write(self, text):
+        self.source.write_text(text, encoding='utf-8-sig', newline='')
+
+    def test_delimiters(self):
+        reference = None
+        for sep in (',', ';', '\t'):
+            with self.subTest(sep=sep):
+                with self.source.open('w', encoding='utf-8-sig', newline='') as stream:
+                    writer = csv.writer(stream, delimiter=sep)
+                    writer.writerows([(' Language ', 'TEXT'), ('ru', 'Я читаю, пишу; думаю'),
+                                      ('ru', 'Книги на столе'), ('en', 'Here is a book'),
+                                      ('en', 'Two\nlines of text')])
+                result = train_file(self.source)
+                if reference is None:
+                    reference = result
+                self.assertEqual(result, reference)
+                self.assertEqual(audit(self.source)['train']['unique'], 4)
+                self.assertEqual(labelled(self.source)[-1][1], 'Two\nlines of text')
+
+    def test_quoted_and_blank(self):
+        self.write('id;text\r\n1;"Мы читаем;\r\nкниги"\r\n2;\r\n')
+        self.assertEqual(export_predictions(self.source, self.target, DEMO), 2)
+        with self.target.open(encoding='utf-8-sig', newline='') as stream:
+            rows = list(csv.DictReader(stream))
+        self.assertEqual([r['row'] for r in rows], ['1', '2'])
+        self.assertEqual(rows[1]['language'], 'Не определён')
+        self.assertNotIn('книги', self.target.read_text(encoding='utf8'))
+
+    def test_duplicate_column(self):
+        self.write('language,text, TEXT \nru,пример,другой')
+        for action in (labelled, split_data, audit):
+            with self.assertRaisesRegex(ValueError, 'повторяется'):
+                action(self.source)
+        with self.assertRaisesRegex(ValueError, 'повторяется'):
+            export_predictions(self.source, self.target, DEMO)
+        self.assertFalse(self.target.exists())
+
+    def test_bad_width_after_multiline(self):
+        for row in ('en', 'en,one,two'):
+            self.write('language,text\nru,"две\nстроки"\n' + row)
+            self.assertEqual(audit(self.source)['train']['issues'], {'columns': 1})
+            for action in (split_data, labelled):
+                with self.assertRaisesRegex(ValueError, 'Запись 2'):
+                    action(self.source)
+            with self.assertRaisesRegex(ValueError, 'Запись 2'):
+                export_predictions(self.source, self.target, DEMO)
+            self.assertFalse(self.target.exists())
+
+    def test_unclosed_quote(self):
+        self.write('language;text\nru;пример\nen;"never closed')
+        with self.assertRaisesRegex(ValueError, 'Запись 2.*кавычки'):
+            compare_files(self.source, self.target)
+        self.assertFalse(self.target.exists())
+
+    def test_unknown_encoding(self):
+        self.source.write_bytes('text\nПривет'.encode('cp1251'))
+        with self.assertRaisesRegex(ValueError, 'UTF-8'):
+            export_predictions(self.source, self.target, DEMO)
+        self.assertFalse(self.target.exists())
+
+    def test_short_control(self):
+        self.write('language;text\nen;no')
+        self.assertEqual(labelled(self.source), [('Английский', 'no')])
+        with self.assertRaisesRegex(ValueError, 'трёх букв'):
+            split_data(self.source)
+
+    def test_preexisting_target(self):
+        self.write('text\nПример')
+        self.target.write_bytes(b'original')
+        with self.assertRaises(FileExistsError):
+            export_predictions(self.source, self.target, DEMO)
+        self.assertEqual(self.target.read_bytes(), b'original')
+
+    def test_invalid_json_location(self):
+        with self.assertRaises(json.JSONDecodeError) as caught:
+            json.loads('{\n?}')
+        self.assertIn('Строка 2, столбец 1', error_message(caught.exception))
