@@ -143,11 +143,13 @@ def install(root, selector, current, register, box, analyze):
         Thread(target=worker, daemon=True).start()
         root.after(100, poll)
 
+    tables = [('Таблицы CSV и TSV', '*.csv *.tsv'), ('Все файлы', '*.*')]
+
     def choose(ext, save=False, title=None):
         dialog = filedialog.asksaveasfilename if save else filedialog.askopenfilename
         return dialog(parent=root, title=title or ('Сохранить новый файл' if save else 'Открыть файл'),
                       defaultextension='.' + ext,
-                      filetypes=[(ext.upper(), '*.' + ext)])
+                      filetypes=tables if ext == 'csv' and not save else [(ext.upper(), '*.' + ext)])
 
     def open_text():
         path = choose('txt')
@@ -282,14 +284,14 @@ def install(root, selector, current, register, box, analyze):
     def audit_files():
         from audit import export, ISSUES
         source = filedialog.askopenfilename(parent=root, title='Обучающие данные',
-                                            filetypes=[('CSV', '*.csv')])
+                                            filetypes=tables)
         if not source:
             return
         control = None
         if messagebox.askyesno('Проверка данных', 'Сравнить с отдельной контрольной выборкой?',
                                parent=root):
             control = filedialog.askopenfilename(parent=root, title='Контрольные данные',
-                                                 filetypes=[('CSV', '*.csv')])
+                                                 filetypes=tables)
             if not control:
                 return
         target = choose('json', True)
