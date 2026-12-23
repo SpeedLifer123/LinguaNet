@@ -195,6 +195,7 @@ def main():
     modes.add_argument('--train', type=Path, metavar='CSV', help='обучить TF-IDF на полях language и text')
     parser.add_argument('--model', type=Path, help='файл модели или новый JSON при обучении')
     modes.add_argument('--file', type=Path, metavar='TXT', help='прочитать текст UTF-8 из файла')
+    parser.add_argument('--json', action='store_true', help='вывести прогноз в формате JSON')
     args = parser.parse_args()
     try:
         if args.train:
@@ -227,7 +228,11 @@ def main():
         else:
             text = sys.stdin.read()
         result = classify(text, model)
-        print(' · '.join(result) if result else 'Недостаточно данных для определения языка')
+        if args.json:
+            name, group = result or (None, None)
+            print(json.dumps(dict(language=name, group=group), ensure_ascii=False))
+        else:
+            print(' · '.join(result) if result else 'Недостаточно данных для определения языка')
     except (OSError, ValueError, csv.Error, KeyError, TypeError, AttributeError) as error:
         parser.error(str(error))
 

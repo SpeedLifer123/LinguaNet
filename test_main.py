@@ -64,3 +64,9 @@ class BayesTests(unittest.TestCase):
         from main import fit_bayes
         model = fit_bayes([('Английский', 'hello'), ('Немецкий', 'hello')])
         self.assertIsNone(classify('hello', model))
+
+class JsonPredictionTests(unittest.TestCase):
+    def test_jsonprediction(self):
+        import subprocess, sys, json
+        data = subprocess.check_output([sys.executable, 'main.py', '--json', '12'])
+        self.assertEqual(json.loads(data), {'language': None, 'group': None})
