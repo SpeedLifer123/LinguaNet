@@ -94,3 +94,18 @@ class CsvInputTests(unittest.TestCase):
         with self.assertRaises(json.JSONDecodeError) as caught:
             json.loads('{\n?}')
         self.assertIn('Строка 2, столбец 1', error_message(caught.exception))
+
+class SplitRollbackTests(unittest.TestCase):
+    def test_splitrollback(self):
+        folder = Path(self.enterContext(TemporaryDirectory()))
+        source = folder / 'data.csv'
+        from experiments import save_split
+        from unittest.mock import patch
+        writer = csv.writer
+        def interrupted(stream):
+            if Path(stream.name).name == 'test.csv':
+                raise OSError('disk full')
+            return writer(stream)
+        with patch('experiments.csv.writer', interrupted), self.assertRaises(OSError):
+            save_split(Path(__file__).with_name('example.csv'), folder)
+        self.assertFalse(list(folder.iterdir()))

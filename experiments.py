@@ -69,12 +69,18 @@ def save_split(source, folder):
     if len(set(n for n, _ in train)) < 2:
         raise ValueError('Нужно не менее двух языков')
     target = Path(folder) / 'LinguaNet-split'
-    target.mkdir()
-    for name, rows in [('train', train), ('test', test)]:
-        with (target / f'{name}.csv').open('x', encoding='utf-8-sig', newline='') as stream:
-            out = csv.writer(stream)
-            out.writerow(('language', 'text'))
-            out.writerows(rows)
+    from tempfile import TemporaryDirectory
+    if target.exists():
+        raise FileExistsError(target)
+    with TemporaryDirectory(dir=folder) as temp:
+        stage = Path(temp) / target.name
+        stage.mkdir()
+        for name, rows in [('train', train), ('test', test)]:
+            with (stage / f'{name}.csv').open('x', encoding='utf-8-sig', newline='') as stream:
+                out = csv.writer(stream)
+                out.writerow(('language', 'text'))
+                out.writerows(rows)
+        stage.rename(target)
     return len(train), len(test)
 
 
