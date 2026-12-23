@@ -274,7 +274,7 @@ def main():
         if args.batch:
             if args.text:
                 parser.error('Для пакетного режима укажите два пути CSV')
-            from desktop import export_predictions
+            from experiments import export_predictions
             count = export_predictions(*args.batch, model)
             print(json.dumps({'n': count}) if args.json else f'Обработано записей — {count}')
             return

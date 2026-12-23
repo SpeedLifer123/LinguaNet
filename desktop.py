@@ -6,7 +6,8 @@ from queue import Queue
 from threading import Thread
 import tkinter as tk
 from tkinter import filedialog, messagebox
-from main import train, evaluate, split_data, classify, load_model, SAMPLES
+from main import train, evaluate, split_data, load_model
+from experiments import export_predictions
 
 
 def train_file(path):
@@ -28,31 +29,6 @@ def import_profile(path):
     if model.get('algorithm') is not None:
         raise ValueError('Для импорта выберите профиль TF-IDF')
     return model
-
-
-def export_predictions(source, target, model):
-    from audit import csv_rows
-    from tempfile import SpooledTemporaryFile
-    from shutil import copyfileobj
-    if Path(target).exists():
-        raise FileExistsError(target)
-    # Буфер содержит только прогнозы. Большие выгрузки переходят на диск.
-    # Создаём результат лишь после проверки последней записи входного CSV.
-    with SpooledTemporaryFile(max_size=1024 * 1024, mode='w+', encoding='utf8', newline='') as temp:
-        writer = csv.writer(temp)
-        writer.writerow(('row', 'language', 'group'))
-        number = 0
-        for number, row, malformed in csv_rows(source, labelled=False):
-            if malformed:
-                raise ValueError(f'Запись {number} — неверное число столбцов')
-            result = classify(row['text'], model)
-            writer.writerow((number, *(result or ('Не определён', 'Не определена'))))
-        if not number:
-            raise ValueError('В файле нет текстов')
-        temp.seek(0)
-        with open(target, 'x', encoding='utf-8-sig', newline='') as stream:
-            copyfileobj(temp, stream)
-    return number
 
 
 def error_message(error):

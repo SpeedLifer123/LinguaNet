@@ -37,6 +37,32 @@ def load_saved(path):
         raise ValueError(f'Не удалось загрузить {path.name}. Проверьте файл модели.') from error
 
 
+def export_predictions(source, target, model):
+    from main import classify
+    from audit import csv_rows
+    from tempfile import SpooledTemporaryFile
+    from shutil import copyfileobj
+    if Path(target).exists():
+        raise FileExistsError(target)
+    # Буфер содержит только прогнозы. Большие выгрузки переходят на диск.
+    # Создаём результат лишь после проверки последней записи входного CSV.
+    with SpooledTemporaryFile(max_size=1024 * 1024, mode='w+', encoding='utf8', newline='') as temp:
+        writer = csv.writer(temp)
+        writer.writerow(('row', 'language', 'group'))
+        number = 0
+        for number, row, malformed in csv_rows(source, labelled=False):
+            if malformed:
+                raise ValueError(f'Запись {number} — неверное число столбцов')
+            result = classify(row['text'], model)
+            writer.writerow((number, *(result or ('Не определён', 'Не определена'))))
+        if not number:
+            raise ValueError('В файле нет текстов')
+        temp.seek(0)
+        with open(target, 'x', encoding='utf-8-sig', newline='') as stream:
+            copyfileobj(temp, stream)
+    return number
+
+
 def save_split(source, folder):
     # Сначала проверяем обе части. Нельзя частично перезаписать прежний эксперимент.
     train, test = split_data(source)
