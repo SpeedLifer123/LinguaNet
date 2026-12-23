@@ -131,7 +131,8 @@ def inspect_csv(path):
     return list(unique.values()), dict(
         total=total, unique=len(unique), languages=dict(counts),
         median_chars={k: median(v) for k, v in lengths.items()},
-        issues=dict(invalid), records=problems, can_split=eligible)
+        issues=dict(invalid), records=problems, can_split=eligible,
+        insufficient=sorted(name for name, count in counts.items() if count < 2))
 
 
 def grams(key):

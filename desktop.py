@@ -307,6 +307,8 @@ def install(root, selector, current, register, box, analyze):
                 lines.append(f"{title} — {section['unique']} уникальных из {section['total']}")
                 for code, count in section['issues'].items():
                     lines.append(f'{ISSUES[code]} — {count}')
+            if report['train']['insufficient']:
+                lines.append('Только один уникальный текст — ' + ', '.join(report['train']['insufficient']))
             if not report['train']['can_split']:
                 lines.append('Для обучения через меню нужны минимум два языка,')
                 lines.append('по два разных текста на язык и корректная разметка.')

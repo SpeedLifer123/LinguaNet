@@ -143,3 +143,10 @@ class CoverageGapTests(unittest.TestCase):
         control = folder / 'control.csv'
         control.write_text('language,text\nen,world', encoding='utf8')
         self.assertEqual(audit(source, control)['untested_languages'], ['Русский'])
+
+class InsufficientExamplesTests(unittest.TestCase):
+    def test_insufficientexamples(self):
+        folder = Path(self.enterContext(TemporaryDirectory()))
+        source = folder / 'data.csv'
+        source.write_text('language,text\nen,hello\nen,HELLO\nru,пример\nru,слово', encoding='utf8')
+        self.assertEqual(audit(source)['train']['insufficient'], ['Английский'])
