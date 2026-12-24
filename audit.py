@@ -16,7 +16,7 @@ ISSUES = {'columns': 'неверное число столбцов', 'language':
 
 
 def canonical(text):
-    """Как при подготовке WiLI, убираем цифры, разделители и пунктуацию."""
+    """Ключ поиска повторов без учёта регистра, цифр и пунктуации."""
     return ''.join(c for c in normalize('NFC', text).casefold()
                    if c.isalpha() or category(c).startswith('M'))
 

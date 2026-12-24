@@ -25,7 +25,6 @@ MODEL = Path('model6.json.gz')
 
 
 def redact(text):
-    # Контактные адреса не нужны для определения языка.
     return re.sub(r'[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}', '[…]', text)
 
 
@@ -61,7 +60,6 @@ def prepare(archive, *, target=ROOT, known=None):
 
 
 def split(rows):
-    # Стратифицированная валидация фиксированного размера для каждого языка.
     rng = Random(42)
     groups = defaultdict(list)
     for name, text in rows:
@@ -110,13 +108,14 @@ def evidence(text, model):
             scores[name] += weight * factor * rarity
     if not scores:
         return None, 0., letters
-    best, second = (scores.most_common(2) + [(None, 0.)])[:2]
-    strength = (best[1] - .65 * second[1]) / total
-    # Фоновые языки могут выиграть сравнение, но не становятся
-    # дополнительными классами в пользовательском справочнике.
-    if best[0] not in SAMPLES:
+    leaders = scores.most_common(2)
+    language, best_score = leaders[0]
+    runner_up = leaders[1][1] if len(leaders) > 1 else 0
+    # Фоновый язык может набрать максимум, но в справочник он не входит.
+    if language not in SAMPLES:
         return None, 0., letters
-    return best[0], strength, letters
+    strength = (best_score - .65 * runner_up) / total
+    return language, strength, letters
 
 
 def bucket(letters):

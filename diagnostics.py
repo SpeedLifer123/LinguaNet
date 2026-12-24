@@ -90,7 +90,7 @@ def decisions(rows, compare, limit=None):
 
 
 def inspect_file(source, target, kind, limit=None):
-    # Не переносим исходные тексты в отчёт. Номер означает номер записи после заголовка.
+    # Номер записи связывает ошибку с исходным CSV без копирования текста.
     if Path(target).exists():
         raise FileExistsError(target)
     rows = labelled(source)

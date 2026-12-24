@@ -1,5 +1,5 @@
 # Тема ВКР — Разработка интеллектуальной системы определения языковой группы текста
-"""Compare direct group prediction with a language-to-group mapping."""
+"""Два варианта регрессии — прогноз языка с переходом к группе и прямой прогноз группы."""
 import os
 os.environ.setdefault('OPENBLAS_NUM_THREADS', '1')
 import json
@@ -102,16 +102,18 @@ def predict_both(text, model):
 def benchmark(model, rows):
     direct = []
     confusion = {}
+
     def predict(text, model):
         mapped, group = predict_both(text, model)
         direct.append(group)
         return mapped
+
     report = evaluate(model, rows, predict)
     correct = 0
-    for i, (name, _) in enumerate(rows):
+    for (name, _), prediction in zip(rows, direct, strict=True):
         actual = SAMPLES[name][0]
-        correct += actual == direct[i]
-        confusion.setdefault(actual, Counter())[direct[i] or 'Не определена'] += 1
+        correct += actual == prediction
+        confusion.setdefault(actual, Counter())[prediction or 'Не определена'] += 1
     report['direct_group_accuracy'] = correct / len(rows)
     report['direct_confusion'] = confusion
     return report
@@ -129,4 +131,3 @@ if __name__ == '__main__':
         print(size, result['group_accuracy'], result['direct_group_accuracy'], flush=True)
     (ROOT / 'linear_metrics.json').write_text(json.dumps(report, ensure_ascii=False, indent=2),
                                               encoding='utf8')
-

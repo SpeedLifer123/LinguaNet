@@ -1,5 +1,5 @@
 # Тема ВКР — Разработка интеллектуальной системы определения языковой группы текста
-"""Character CNN with a width-3 convolution, ReLU, mean pooling and Adam."""
+"""Символьная сеть со свёрткой по тройкам символов и усреднением по тексту."""
 import os
 os.environ.setdefault('OPENBLAS_NUM_THREADS', '1')
 import json
@@ -43,7 +43,7 @@ def forward(x, params):
 
 def gradients(x, labels, params):
     logits, (ids, windows, hidden, scale, pooled) = forward(x, params)
-    # Вычитание максимума сохраняет softmax и ограничивает экспоненты.
+    # Сдвиг логитов предотвращает переполнение exp и не меняет softmax.
     prob = np.exp(logits - logits.max(axis=1, keepdims=True))
     prob /= prob.sum(axis=1, keepdims=True)
     loss = -np.log(prob[np.arange(len(x)), labels]).mean()
@@ -52,11 +52,11 @@ def gradients(x, labels, params):
     emb, kernel, _, output, _ = params
     delta = (scale[:, :, None] * (prob @ output.T)[:, None, :]).reshape(hidden.shape)
     delta *= hidden > 0
-    de = np.zeros_like(emb)
+    embedding_grad = np.zeros_like(emb)
     # Один символ встречается во многих окнах. Складываем все его производные.
-    np.add.at(de, ids.ravel(), (delta @ kernel.T).reshape(-1, emb.shape[1]))
-    de[0] = 0
-    return loss, [de, windows.T @ delta, delta.sum(0), pooled.T @ prob, prob.sum(0)]
+    np.add.at(embedding_grad, ids.ravel(), (delta @ kernel.T).reshape(-1, emb.shape[1]))
+    embedding_grad[0] = 0  # Нулевой индекс зарезервирован для заполнения.
+    return loss, [embedding_grad, windows.T @ delta, delta.sum(0), pooled.T @ prob, prob.sum(0)]
 
 
 def save(path, vocab, params):
@@ -103,7 +103,6 @@ def fit(rows, epochs=16, mixed=False, path=PATH):
         for start in range(0, len(y), 64):
             idx = indices[start:start+64]
             samples = []
-            # Вторая версия чередует короткие и длинные фрагменты.
             # Длина общая для пакета, чтобы не расходовать память на заполнители.
             length = (10, 30, 64, 128)[start // 64 % 4] if mixed else 128
             for i in idx:

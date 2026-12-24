@@ -140,3 +140,22 @@ class InvalidClassMapTests(unittest.TestCase):
             path.write_text(json.dumps(dict(version=1, algorithm='bayes', counts={}, totals={})))
             with self.assertRaisesRegex(ValueError, 'классы'):
                 load_model(path)
+
+
+class BayesFileTests(unittest.TestCase):
+    def test_bad_values(self):
+        from main import validate_bayes
+        for field, value in [('totals', float('nan')), ('totals', float('inf')),
+                             ('totals', True), ('counts', {'я': -1}),
+                             ('counts', {'я': True}), ('counts', {'я': '1'})]:
+            model = dict(counts={'Русский': {'я': 1}, 'Английский': {'i': 1}},
+                         totals={'Русский': 1.1, 'Английский': 1.1})
+            model[field]['Русский'] = value
+            with self.subTest(field=field, value=value), self.assertRaises(ValueError):
+                validate_bayes(model)
+
+    def test_language_codes(self):
+        from main import CODES, SAMPLES
+        self.assertEqual(set(CODES.values()), set(SAMPLES))
+        self.assertEqual(CODES['pt'], 'Португальский')
+        self.assertEqual(CODES['id'], 'Индонезийский')

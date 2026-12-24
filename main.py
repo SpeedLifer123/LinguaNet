@@ -1,7 +1,7 @@
 # Тема ВКР — Разработка интеллектуальной системы определения языковой группы текста
 """Демонстрационный классификатор по символьным n-граммам."""
 from collections import Counter
-from math import log, sqrt
+from math import isfinite, log, sqrt
 from unicodedata import normalize
 import argparse
 import gzip
@@ -11,7 +11,7 @@ from pathlib import Path
 from random import Random
 from unicodedata import category
 
-# Предварительная группировка. Примеры написаны для проверки прототипа.
+# Для деморежима достаточно одного образца на язык. Обученные модели эти тексты не используют.
 SAMPLES = {
     "Английский": ("Германские", "The weather is good today and we are going to the park. This is a new book about our world. I like reading with my friends. Hello how are you?"),
     "Немецкий": ("Германские", "Das Wetter ist heute schön und wir gehen in den Park. Das ist ein neues Buch über die Welt. Ich lese gern mit meinen Freunden. Guten Tag wie geht es dir?"),
@@ -29,9 +29,13 @@ SAMPLES = {
 
 
 def features(text):
-    # Пробелы фиксируют начало и конец слова. Комбинируемые знаки
-    # сохраняем вместе с буквами, чтобы не потерять огласовки.
-    letters = ''.join(c if c.isalpha() or category(c).startswith('M') else ' ' for c in normalize('NFC', text).casefold())
+    # Сохраняем диакритику, а разделители заменяем пробелами, чтобы
+    # символьные n-граммы не пересекали границы слов.
+    normalized = normalize('NFC', text).casefold()
+    letters = ''.join(
+        char if char.isalpha() or category(char).startswith('M') else ' '
+        for char in normalized
+    )
     counts = Counter()
     for word in letters.split():
         padded = ' ' + word + ' '
@@ -41,19 +45,34 @@ def features(text):
     return counts
 
 
-CODES = dict(zip("en de es fr pt id ru zh ja ko hi ar".split(), SAMPLES, strict=True))
+CODES = {
+    'en': 'Английский', 'de': 'Немецкий', 'es': 'Испанский',
+    'fr': 'Французский', 'pt': 'Португальский', 'id': 'Индонезийский',
+    'ru': 'Русский', 'zh': 'Китайский', 'ja': 'Японский',
+    'ko': 'Корейский', 'hi': 'Хинди', 'ar': 'Арабский',
+}
 
 
 def vector(counts, weights):
-    v = {k: (1 + log(n)) * weights[k] for k, n in counts.items() if k in weights}
-    norm = sqrt(sum(x*x for x in v.values())) or 1
-    return {k: x / norm for k, x in v.items()}
+    weighted = {
+        gram: (1 + log(count)) * weights[gram]
+        for gram, count in counts.items() if gram in weights
+    }
+    norm = sqrt(sum(value * value for value in weighted.values()))
+    if not norm:
+        return {}
+    return {gram: value / norm for gram, value in weighted.items()}
+
+
+def count_by_language(rows):
+    counts = {}
+    for language, text in rows:
+        counts.setdefault(language, Counter()).update(features(text))
+    return counts
 
 
 def train(rows, min_count=1):
-    docs = {}
-    for name, text in rows:
-        docs.setdefault(name, Counter()).update(features(text))
+    docs = count_by_language(rows)
     if len(docs) < 2:
         raise ValueError('Нужно минимум два языка')
     freq = Counter(key for doc in docs.values() for key, n in doc.items() if n >= min_count)
@@ -68,9 +87,7 @@ DEMO = train((name, sample) for name, (_, sample) in SAMPLES.items())
 
 
 def fit_bayes(rows):
-    counts = {}
-    for name, text in rows:
-        counts.setdefault(name, Counter()).update(features(text))
+    counts = count_by_language(rows)
     if len(counts) < 2 or not all(counts.values()):
         raise ValueError('Для Байеса нужны хотя бы два языка с непустыми признаками')
     vocabulary = set().union(*(c.keys() for c in counts.values()))
@@ -82,11 +99,20 @@ def predict_bayes(text, model):
     counts, totals = model['counts'], model['totals']
     if sum(c.isalpha() for c in text) < 3:
         return None
-    query = [(k, n) for k, n in features(text).items() if any(k in c for c in counts.values())]
+    query = {
+        gram: count for gram, count in features(text).items()
+        if any(gram in profile for profile in counts.values())
+    }
     if not query:
         return None
-    scores = {name: sum(n * (log(1 + c.get(k, 0)) - totals[name]) for k, n in query)
-              for name, c in counts.items()}
+    # При сглаживании Лапласа к частоте добавляется единица.
+    # Логарифм знаменателя хранится в модели отдельно для каждого языка.
+    scores = {}
+    for language, profile in counts.items():
+        scores[language] = sum(
+            count * (log(1 + profile.get(gram, 0)) - totals[language])
+            for gram, count in query.items()
+        )
     first, second = sorted(scores, key=scores.get, reverse=True)[:2]
     if scores[first] - scores[second] < 1:
         return None
@@ -94,16 +120,17 @@ def predict_bayes(text, model):
 
 
 def classify(text, model=DEMO):
-    if model.get('algorithm') == 'open':
+    algorithm = model.get('algorithm')
+    if algorithm == 'open':
         from open_set import predict
         return predict(text, model)
-    if model.get('algorithm') == 'linear':
+    if algorithm == 'linear':
         from linear import predict_both
         return predict_both(text, model)[0]
-    if model.get('algorithm') == 'charcnn':
+    if algorithm == 'charcnn':
         from charcnn import predict
         return predict(text, model)
-    if model.get('algorithm') == 'bayes':
+    if algorithm == 'bayes':
         return predict_bayes(text, model)
     if sum(c.isalpha() for c in text) < 3:
         return None
@@ -172,7 +199,6 @@ def validate_profile(model):
     if model.get('algorithm') or not isinstance(model.get('weights'), dict):
         raise ValueError('Некорректный формат весов')
     # Веса IDF ограничены формулой 1 + ln(N / df), профили нормированы.
-    from math import isfinite
     for table in [model['weights'], *profiles.values()]:
         limit = 1 + log(len(profiles)) if table is model['weights'] else 1.0
         if not isinstance(table, dict) or not table or not all(
@@ -210,21 +236,34 @@ def _read_model(path=None):
                 return load(path)
         from charcnn import load
         return load(path)
-    with (gzip.open if path.suffix.lower() == '.gz' else open)(path, 'rt', encoding='utf-8-sig') as f:
-        model = json.load(f)
+    opener = gzip.open if path.suffix.lower() == '.gz' else open
+    with opener(path, 'rt', encoding='utf-8-sig') as stream:
+        model = json.load(stream)
     if (not isinstance(model, dict) or type(model.get('version')) is not int
             or model['version'] != 1 or model.get('algorithm') not in (None, 'bayes', 'open')):
         raise ValueError('Неизвестный формат модели')
     if model.get('algorithm') is None:
         validate_profile(model)
     elif model['algorithm'] == 'bayes':
-        counts, totals = model.get('counts'), model.get('totals')
-        if (not isinstance(counts, dict) or not isinstance(totals, dict)
-                or len(counts) < 2 or counts.keys() != totals.keys()
-                or not counts.keys() <= SAMPLES.keys()
-                or not all(isinstance(row, dict) and row for row in counts.values())):
-            raise ValueError('Несогласованные классы байесовской модели')
+        validate_bayes(model)
     return model
+
+
+def validate_bayes(model):
+    counts = model.get('counts')
+    totals = model.get('totals')
+    if not isinstance(counts, dict) or not isinstance(totals, dict):
+        raise ValueError('У модели Байеса нет таблиц частот или нормировки')
+    if len(counts) < 2 or counts.keys() != totals.keys() or not counts.keys() <= SAMPLES.keys():
+        raise ValueError('Несогласованные классы байесовской модели')
+    for language, profile in counts.items():
+        if not isinstance(profile, dict) or not profile:
+            raise ValueError(f'Пустой профиль языка — {language}')
+        if any(type(n) is not int or n <= 0 for n in profile.values()):
+            raise ValueError(f'Некорректные частоты — {language}')
+        total = totals[language]
+        if type(total) not in (int, float) or not 0 < total < float('inf'):
+            raise ValueError(f'Некорректная нормировка — {language}')
 
 
 def main():
@@ -313,5 +352,3 @@ def main():
 
 if __name__ == '__main__':
     main()
-
-
