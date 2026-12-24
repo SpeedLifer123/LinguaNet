@@ -71,3 +71,16 @@ class QualityTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 assess(source, target, DEMO, 'Демо')
             self.assertFalse(target.exists())
+
+
+class ReportConsistencyTests(unittest.TestCase):
+    def test_group_scores_match_for_subset_with_rejections(self):
+        from report import grouped, summary, LATIN
+        matrix = {'Английский': {'Немецкий': 2, REJECT: 1},
+                  'Испанский': {'Русский': 1}, 'Русский': {'Русский': 4}}
+        result = summary(grouped(matrix, LATIN))
+        self.assertEqual(result['n'], 4)
+        self.assertEqual(result['correct'], 2)
+        self.assertEqual(result['groups']['Романские']['precision'], 0)
+        self.assertAlmostEqual(result['macro_f1'], 0.4)
+        self.assertNotIn('Славянские', result['groups'])

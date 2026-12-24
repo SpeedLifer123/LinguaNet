@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 
 from compare import read
-from experiments import FILES
+from experiments import FILES, LENGTHS as SIZES
 from main import evaluate, load_model
 from open_set import DEV, NOVEL, FRESH, evaluate_open
 
@@ -16,7 +16,6 @@ REPORTS = {
     'model5.npz': 'mixed_metrics.json',
     'model6.json.gz': 'open_metrics.json',
 }
-SIZES = {'10': 10, '30': 30, 'full': None}
 
 
 def differences(expected, actual, path):

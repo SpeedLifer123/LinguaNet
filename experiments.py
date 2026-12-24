@@ -44,8 +44,7 @@ def export_predictions(source, target, model, *, with_counts=False):
     from shutil import copyfileobj
     if Path(target).exists():
         raise FileExistsError(target)
-    # Буфер содержит только прогнозы. Большие выгрузки переходят на диск.
-    # Создаём результат лишь после проверки последней записи входного CSV.
+    # Если последняя строка CSV повреждена, на диске не останется частичного результата.
     with SpooledTemporaryFile(max_size=1024 * 1024, mode='w+', encoding='utf8', newline='') as temp:
         writer = csv.writer(temp)
         writer.writerow(('row', 'language', 'group'))
@@ -65,7 +64,6 @@ def export_predictions(source, target, model, *, with_counts=False):
 
 
 def save_split(source, folder):
-    # Сначала проверяем обе части. Нельзя частично перезаписать прежний эксперимент.
     train, test = split_data(source)
     if len(set(n for n, _ in train)) < 2:
         raise ValueError('Нужно не менее двух языков')
@@ -86,7 +84,6 @@ def save_split(source, folder):
 
 
 def labelled(path):
-    # Контрольный набор читается целиком. Повторно его не делим.
     rows = []
     from audit import read_records, ISSUES
     for row, issue in read_records(path):
@@ -102,34 +99,43 @@ def labelled(path):
 LENGTHS = {'10': 10, '30': 30, 'full': None}
 
 
-def score_rows(rows, custom, lengths):
-    from report import grouped, summary
-    from itertools import chain
-    # Веса загружаются один раз на все длины. Для прямой регрессии берём
-    # её собственную матрицу групп, без пересчёта через метки языка.
-    available = ((name, MODEL_PATH.with_name(file)) for name, file in FILES.items())
-    sources = ((name, path) for name, path in available if path.is_file())
+def available_models(custom):
+    for name, filename in FILES.items():
+        path = MODEL_PATH.with_name(filename)
+        if path.is_file():
+            yield name, load_saved(path)
     if custom is not None:
-        sources = chain(sources, [('Моя TF-IDF', None)])
-    for name, path in sources:
-        model = load_saved(path) if path is not None else custom
+        yield 'Моя TF-IDF', custom
+
+
+def score_sample(name, model, sample, length):
+    from report import grouped, summary
+
+    if model.get('algorithm') == 'linear':
+        from linear import benchmark
+        scores = benchmark(model, sample)
+    else:
+        scores = evaluate(model, sample)
+
+    matrices = [(name, scores['language_accuracy'], grouped(scores['confusion']))]
+    if 'direct_confusion' in scores:
+        # Прямая регрессия определяет только группу. Точность языка для неё неприменима.
+        matrices.append(('Прямая регрессия', None, scores['direct_confusion']))
+
+    for title, language_accuracy, matrix in matrices:
+        metrics = summary(matrix)
+        yield dict(model=title, length=length, n=metrics['n'],
+                   language_accuracy=language_accuracy, group_accuracy=metrics['accuracy'],
+                   unknown=scores['unknown'], correct=metrics['correct'],
+                   macro_f1=metrics['macro_f1'])
+
+
+def score_rows(rows, custom, lengths):
+    for name, model in available_models(custom):
         for key in lengths:
             size = LENGTHS[key]
             sample = rows if size is None else [(label, text[:size]) for label, text in rows]
-            if model.get('algorithm') == 'linear':
-                from linear import benchmark
-                scores = benchmark(model, sample)
-            else:
-                scores = evaluate(model, sample)
-            matrices = [(name, scores['language_accuracy'], grouped(scores['confusion']))]
-            if 'direct_confusion' in scores:
-                matrices.append(('Прямая регрессия', None, scores['direct_confusion']))
-            for title, language_accuracy, matrix in matrices:
-                metrics = summary(matrix)
-                yield dict(model=title, length=key, n=len(rows),
-                           language_accuracy=language_accuracy, group_accuracy=metrics['accuracy'],
-                           unknown=scores['unknown'], correct=metrics['correct'],
-                           macro_f1=metrics['macro_f1'])
+            yield from score_sample(name, model, sample, key)
         del model
 
 

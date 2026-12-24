@@ -1,38 +1,32 @@
-"""Aggregate saved confusion matrices without refitting on the test set."""
-from collections import Counter
+"""Сводка метрик по сохранённым матрицам ошибок."""
 import json
 from pathlib import Path
 from main import SAMPLES, CODES
+from quality import by_group, summarize
 
 LATIN = {CODES[k] for k in ('en', 'de', 'fr', 'es', 'pt', 'id')}
 FILES = {'TF-IDF': 'metrics.json', 'Байес': 'bayes_metrics.json',
          'Char-CNN': 'cnn_metrics.json', 'Регрессия': 'linear_metrics.json', 'CNN • фразы': 'mixed_metrics.json'}
 
 
+GROUP_REJECT = 'Не определена'
+
+
 def grouped(confusion, subset=None):
-    matrix = {}
-    for language, predictions in confusion.items():
-        if subset is not None and language not in subset:
-            continue
-        row = matrix.setdefault(SAMPLES[language][0], Counter())
-        for predicted, count in predictions.items():
-            label = SAMPLES[predicted][0] if predicted in SAMPLES else 'Не определена'
-            row[label] += count
-    return matrix
+    return by_group(confusion, subset, reject=GROUP_REJECT)
 
 
 def summary(matrix):
-    rows = {}
-    for label, row in matrix.items():
-        tp = row.get(label, 0)
-        support = sum(row.values())
-        predicted = sum(r.get(label, 0) for r in matrix.values())
-        rows[label] = dict(n=support, correct=tp, precision=tp / predicted if predicted else 0,
-                           recall=tp / support, f1=2 * tp / (support + predicted))
-    total = sum(v['n'] for v in rows.values())
-    correct = sum(v['correct'] for v in rows.values())
-    return dict(n=total, correct=correct, accuracy=correct / total,
-                macro_f1=sum(r['f1'] for r in rows.values()) / len(rows), groups=rows)
+    stats = summarize(matrix, reject=GROUP_REJECT)
+    groups = {}
+    for label in matrix:
+        row = stats['classes'][label]
+        # В Markdown для класса без прогнозов выводится 0, в JSON остаётся null.
+        groups[label] = dict(n=row['support'], correct=row['correct'],
+                             precision=row['precision'] or 0,
+                             recall=row['recall'], f1=row['f1'])
+    return dict(n=stats['n'], correct=sum(row['correct'] for row in groups.values()),
+                accuracy=stats['accuracy'], macro_f1=stats['macro_f1'], groups=groups)
 
 
 def results():

@@ -10,12 +10,14 @@ from main import SAMPLES, evaluate
 REJECT = 'Не определён'
 
 
-def by_group(confusion):
+def by_group(confusion, subset=None, *, reject=REJECT):
     grouped = defaultdict(Counter)
     for language, counts in confusion.items():
+        if subset is not None and language not in subset:
+            continue
         truth = SAMPLES[language][0]
         for prediction, count in counts.items():
-            group = REJECT if prediction == REJECT else SAMPLES[prediction][0]
+            group = SAMPLES[prediction][0] if prediction in SAMPLES else reject
             grouped[truth][group] += count
     return grouped
 
@@ -24,7 +26,7 @@ def ratio(numerator, denominator):
     return numerator / denominator if denominator else None
 
 
-def summarize(confusion):
+def summarize(confusion, *, reject=REJECT):
     """Макросредние считаются по классам, представленным в разметке."""
     totals = Counter()
     errors = Counter()
@@ -33,19 +35,19 @@ def summarize(confusion):
         totals.update(counts)
         correct += counts.get(truth, 0)
         for prediction, count in counts.items():
-            if prediction not in (truth, REJECT):
+            if prediction not in (truth, reject):
                 errors[truth, prediction] += count
     n = totals.total()
     if not n:
         raise ValueError('Нет контрольных примеров')
-    accepted = n - totals[REJECT]
+    accepted = n - totals[reject]
     classes = {}
-    labels = (set(totals) | set(confusion)) - {REJECT}
+    labels = (set(totals) | set(confusion)) - {reject}
     for label in sorted(labels):
         row = confusion.get(label, Counter())
         support = sum(row.values())
         hits = row.get(label, 0)
-        rejected = row.get(REJECT, 0)
+        rejected = row.get(reject, 0)
         predicted = totals[label]
         classes[label] = dict(
             support=support, predicted=predicted, correct=hits,
@@ -64,7 +66,7 @@ def summarize(confusion):
         mistakes.append(dict(expected=truth, predicted=prediction, count=count,
                              share_of_class=count / support))
     return dict(n=n, accuracy=correct / n, coverage=accepted / n,
-                accepted_accuracy=ratio(correct, accepted), rejected=totals[REJECT],
+                accepted_accuracy=ratio(correct, accepted), rejected=totals[reject],
                 balanced_accuracy=balanced, macro_f1=macro_f1, weighted_f1=weighted_f1,
                 classes=classes, errors=mistakes, confusion=confusion)
 
