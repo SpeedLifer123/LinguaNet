@@ -5,9 +5,74 @@ from pathlib import Path
 from queue import Empty, Queue
 from threading import Thread
 import tkinter as tk
-from tkinter import filedialog, messagebox
+from tkinter import filedialog, messagebox, ttk
 from main import train, evaluate, split_data, load_model
 from experiments import export_predictions
+
+
+BG = '#101216'
+PANEL = '#191d23'
+FIELD = '#0c0f13'
+LINE = '#343b45'
+TEXT = '#e6ecf2'
+MUTED = '#a0adbb'
+ACCENT = '#51dfcc'
+HOVER = '#26323a'
+GLOW = '#173c3c'
+WARN = '#f3bd72'
+
+
+def dark_caption(window):
+    """На старых версиях Windows остаётся стандартная рамка."""
+    if window.tk.call('tk', 'windowingsystem') != 'win32':
+        return
+    import ctypes
+    from ctypes import wintypes
+
+    def apply():
+        if not window.winfo_exists():
+            return
+        try:
+            handle = wintypes.HWND(int(window.wm_frame(), 0))
+            enabled = wintypes.BOOL(True)
+            set_attribute = ctypes.windll.dwmapi.DwmSetWindowAttribute
+            for attribute in (20, 19):
+                if set_attribute(handle, attribute, ctypes.byref(enabled), ctypes.sizeof(enabled)) == 0:
+                    break
+        except (AttributeError, OSError, ValueError, tk.TclError):
+            return
+
+    window.after_idle(apply)
+
+
+def apply_theme(root):
+    dark_caption(root)
+    root.configure(bg=BG)
+    style = ttk.Style(root)
+    style.theme_use('clam')
+    style.configure('.', background=BG, foreground=TEXT, font=('Segoe UI', 10),
+                    bordercolor=LINE, lightcolor=BG, darkcolor=BG, focuscolor=ACCENT)
+    style.configure('TCombobox', padding=(9, 6), fieldbackground=PANEL,
+                    background=PANEL, arrowcolor=ACCENT, arrowsize=14,
+                    lightcolor=PANEL, darkcolor=PANEL, bordercolor=LINE)
+    style.map('TCombobox', fieldbackground=[('readonly', PANEL)],
+              foreground=[('readonly', TEXT)], selectbackground=[('readonly', PANEL)],
+              selectforeground=[('readonly', TEXT)], background=[('active', HOVER)],
+              bordercolor=[('focus', ACCENT), ('active', ACCENT)])
+    for key, value in {'background': PANEL, 'foreground': TEXT, 'selectBackground': GLOW,
+                       'selectForeground': ACCENT, 'font': '{Segoe UI} 11'}.items():
+        root.option_add('*TCombobox*Listbox.' + key, value)
+    style.configure('TButton', background=PANEL, padding=(14, 7), lightcolor=PANEL,
+                    darkcolor=PANEL, bordercolor=LINE, font=('Segoe UI', 10, 'bold'))
+    style.map('TButton', background=[('pressed', GLOW), ('active', HOVER)],
+              bordercolor=[('focus', ACCENT), ('active', ACCENT)])
+    style.configure('Primary.TButton', background=ACCENT, foreground=FIELD, bordercolor=ACCENT,
+                    lightcolor=ACCENT, darkcolor=ACCENT, focuscolor=FIELD)
+    style.map('Primary.TButton', background=[('pressed', '#39bbaa'), ('active', '#83f1df')])
+    style.configure('Vertical.TScrollbar', troughcolor=FIELD, background=LINE,
+                    bordercolor=FIELD, darkcolor=LINE, lightcolor=LINE, arrowsize=12,
+                    arrowcolor=MUTED)
+    style.map('Vertical.TScrollbar', background=[('active', MUTED)])
 
 
 def train_file(path):
@@ -58,10 +123,11 @@ def length_table(records, metric):
 
 
 def show_lengths(root, records, target):
-    from tkinter import ttk
     window = tk.Toplevel(root)
     window.title('LinguaNet · Длина текста')
-    window.minsize(610, 510)
+    dark_caption(window)
+    window.configure(bg=BG)
+    window.minsize(630, 540)
     window.transient(root)
     panel = ttk.Frame(window, padding=20)
     panel.pack(fill='both', expand=True)
@@ -86,17 +152,17 @@ def show_lengths(root, records, target):
         table, leaders = length_table(records, metric)
         for col, title in enumerate(('Метод', '10 символов', '30 символов', 'Весь текст')):
             grid.columnconfigure(col, weight=1)
-            tk.Label(grid, text=title, bg='#173658', fg='white', anchor='w' if not col else 'e',
+            tk.Label(grid, text=title, bg=LINE, fg=TEXT, anchor='w' if not col else 'e',
                      padx=12, pady=7, font=('Segoe UI', 10, 'bold')).grid(row=0, column=col, sticky='ew')
         for i, (name, row) in enumerate(table.items(), 1):
-            bg = '#f1f5fa' if i % 2 else '#ffffff'
-            tk.Label(grid, text=name, bg=bg, fg='#172c45', padx=12, pady=6,
+            bg = PANEL if i % 2 else FIELD
+            tk.Label(grid, text=name, bg=bg, fg=TEXT, padx=12, pady=6,
                      anchor='w', font=('Segoe UI', 10)).grid(row=i, column=0, sticky='ew')
             for col, (key, top) in enumerate(leaders.items(), 1):
                 value = row[key]
                 text = str(value) if metric == 'unknown' else f'{value:.2%}'.replace('.', ',')
                 tk.Label(grid, text=text, padx=12, pady=6, anchor='e',
-                         bg='#d4f1e7' if value == top else bg, fg='#123b36',
+                         bg=GLOW if value == top else bg, fg=ACCENT if value == top else TEXT,
                          font=('Segoe UI', 10, 'bold' if value == top else 'normal')).grid(
                              row=i, column=col, sticky='ew')
         note.config(text={
@@ -109,9 +175,8 @@ def show_lengths(root, records, target):
     render()
 
 
-def install(root, selector, current, register, box, analyze):
-    menu = tk.Menu(root, tearoff=False)
-    root.config(menu=menu)
+def install(root, selector, current, register, box, analyze, nav):
+    buttons = []
     tasks = Queue()
     busy = False
 
@@ -126,8 +191,8 @@ def install(root, selector, current, register, box, analyze):
     def set_busy(value):
         nonlocal busy
         busy = value
-        for index in range(menu.index('end') + 1):
-            menu.entryconfigure(index, state='disabled' if value else 'normal')
+        for button in buttons:
+            button.configure(state='disabled' if value else 'normal')
         root.title('LinguaNet  ·  Обработка…' if value else 'LinguaNet')
 
     def poll():
@@ -285,8 +350,9 @@ def install(root, selector, current, register, box, analyze):
 
     def inspect_errors():
         from diagnostics import inspect_file
-        from tkinter import ttk
         popup = tk.Toplevel(root)
+        dark_caption(popup)
+        popup.configure(bg=BG)
         popup.title('Разбор ошибок')
         popup.transient(root)
         popup.resizable(False, False)
@@ -404,8 +470,15 @@ def install(root, selector, current, register, box, analyze):
                                            ('Качество выбранной модели…', quality_report),
                                            ('Разбор ошибок…', inspect_errors),
                                            ('Проверить данные…', audit_files)])]:
-        section = tk.Menu(menu, tearoff=False)
-        menu.add_cascade(label=name, menu=section)
+        button = tk.Menubutton(nav, text=name, bg=PANEL, fg=TEXT, activebackground=HOVER,
+                               activeforeground=ACCENT, font=('Segoe UI', 10), relief='flat',
+                               borderwidth=0, padx=12, pady=7, cursor='hand2', takefocus=True,
+                               highlightthickness=1, highlightbackground=PANEL, highlightcolor=ACCENT)
+        button.pack(side='left')
+        buttons.append(button)
+        section = tk.Menu(button, tearoff=False, bg=PANEL, fg=TEXT, activebackground=GLOW,
+                          activeforeground=ACCENT, font=('Segoe UI', 10))
+        button.configure(menu=section)
         for title, fn in entries:
             keys = {open_text: 'Ctrl+O', save_text: 'Ctrl+S'}
             section.add_command(label=title, command=fn, accelerator=keys.get(fn, ''))
