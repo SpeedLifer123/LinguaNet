@@ -1,8 +1,8 @@
-"""Local project data operations for the desktop application."""
+"""Меню приложения, работа с файлами и запуск фоновых задач."""
 import csv
 import json
 from pathlib import Path
-from queue import Queue
+from queue import Empty, Queue
 from threading import Thread
 import tkinter as tk
 from tkinter import filedialog, messagebox
@@ -131,11 +131,12 @@ def install(root, selector, current, register, box, analyze):
         root.title('LinguaNet  ·  Обработка…' if value else 'LinguaNet')
 
     def poll():
-        if tasks.empty():
+        try:
+            done, result = tasks.get_nowait()
+        except Empty:
             root.after(100, poll)
             return
         set_busy(False)
-        done, result = tasks.get()
         if done is None:
             detail = error_message(result)
             messagebox.showerror('LinguaNet', detail, parent=root)
@@ -249,7 +250,7 @@ def install(root, selector, current, register, box, analyze):
                     show_lengths(root, rows, target)
                     return
                 lines = [f'{title} — {score:.2%}' for title, _, _, score, _ in rows]
-                messagebox.showinfo('Точность группы на выбранном CSV', chr(10).join(lines))
+                messagebox.showinfo('Точность группы на выбранном CSV', '\n'.join(lines))
             run(lambda: compare_files(source, target, custom, by_length=by_length), ready)
 
     def quality_report():
@@ -329,7 +330,7 @@ def install(root, selector, current, register, box, analyze):
                     lines.append('Частые ошибки второго метода')
                     for actual, predicted, count in stats['mistakes'][:3]:
                         lines.append(f'{actual} → {predicted}  ({count})')
-                messagebox.showinfo('Результаты сравнения групп', chr(10).join(lines), parent=root)
+                messagebox.showinfo('Результаты сравнения групп', '\n'.join(lines), parent=root)
             run(lambda: inspect_file(source, target, kind, size), ready)
 
         ttk.Button(panel, text='Выбрать данные и сохранить ошибки…',
@@ -380,7 +381,7 @@ def install(root, selector, current, register, box, analyze):
                 if report['unseen_languages']:
                     lines.append('Нет в обучении — ' + ', '.join(report['unseen_languages']))
             lines.append('Номера записей сохранены в JSON.')
-            messagebox.showinfo('Проверка данных', chr(10).join(lines), parent=root)
+            messagebox.showinfo('Проверка данных', '\n'.join(lines), parent=root)
         run(lambda: export(source, control, target), ready)
 
     def shortcut(action):
@@ -408,5 +409,3 @@ def install(root, selector, current, register, box, analyze):
         for title, fn in entries:
             keys = {open_text: 'Ctrl+O', save_text: 'Ctrl+S'}
             section.add_command(label=title, command=fn, accelerator=keys.get(fn, ''))
-
-
